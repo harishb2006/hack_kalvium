@@ -1,0 +1,222 @@
+/*
+ * REFORM structural theme. Every selector is scoped under html[data-reform-theme]
+ * and only targets elements the marker tagged, so it is inert when REFORM is off.
+ * Values come only from --r-* variables set per theme by tokensToCss().
+ *
+ * Rules: form controls get colour + font only; interactive elements never get
+ * display/position changes; math gets colour only.
+ */
+
+/* ---------- Page level (applies even when no content root was found) ---------- */
+html[data-reform-theme] {
+  background: var(--r-bg) !important;
+  accent-color: var(--r-accent);
+}
+html[data-reform-theme] body {
+  background: var(--r-bg) !important;
+  color: var(--r-text) !important;
+  font-family: var(--r-font) !important;
+}
+html[data-reform-theme] ::selection {
+  background: color-mix(in srgb, var(--r-accent) 28%, transparent);
+}
+
+/* ---------- Frame: wrappers between <body> and the content root ---------- */
+html[data-reform-theme] [data-reform-role="frame"] {
+  background-color: var(--r-bg) !important;
+  background-image: none !important;
+  color: var(--r-text) !important;
+}
+
+/* ---------- Content root ---------- */
+html[data-reform-theme] [data-reform-role="content"] {
+  max-width: var(--r-width) !important;
+  margin-inline: auto !important;
+  padding: calc(var(--r-space) * 3) calc(var(--r-space) * 2) !important;
+  box-sizing: content-box !important;
+  font-family: var(--r-font) !important;
+  font-size: var(--r-size) !important;
+  line-height: var(--r-line) !important;
+  color: var(--r-text) !important;
+  background: var(--r-bg) !important;
+  border-color: var(--r-border) !important;
+  float: none !important;
+}
+
+/* Flatten the site's own boxes inside the content so colours stay readable. */
+html[data-reform-theme] [data-reform-role="content"]
+  :where(div, section, article, main, header, footer, span, p, ul, ol, li, dl, dt, dd, figure, figcaption, small, strong, em, b, i, label, fieldset, legend, summary, details):not([data-reform-role]):not(math *, .katex *, .MathJax *, svg *) {
+  background-color: transparent !important;
+  color: inherit !important;
+  border-color: var(--r-border) !important;
+  font-family: inherit !important;
+}
+html[data-reform-theme] [data-reform-role="content"] :where(p, li, dd, td, th, figcaption, label, small, span):not([data-reform-role]) {
+  font-size: max(1em, 0.88 * var(--r-size)) !important;
+}
+html[data-reform-theme] [data-reform-role="content"] :where(p, ul, ol, dl, figure) {
+  margin-block: calc(var(--r-space) * 1.5) !important;
+}
+html[data-reform-theme] [data-reform-role="content"] :where(ul, ol) {
+  padding-inline-start: calc(var(--r-space) * 3) !important;
+}
+html[data-reform-theme] [data-reform-role="content"] :where(img, video, canvas, svg:not(math *)) {
+  max-width: 100% !important;
+  height: auto;
+}
+html[data-reform-theme] [data-reform-role="content"] hr {
+  border: 0 !important;
+  border-top: 1px solid var(--r-border) !important;
+  margin-block: calc(var(--r-space) * 4) !important;
+}
+
+/* ---------- Headings ---------- */
+html[data-reform-theme] [data-reform-role="heading"] {
+  color: var(--r-text) !important;
+  font-family: var(--r-font) !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.01em;
+  margin-top: calc(var(--r-space) * 4) !important;
+  margin-bottom: calc(var(--r-space) * 1.5) !important;
+  background: transparent !important;
+  border-color: var(--r-border) !important;
+  text-decoration: none !important;
+}
+html[data-reform-theme] h1[data-reform-role="heading"] { font-size: calc(var(--r-size) * 2) !important; margin-top: calc(var(--r-space) * 2) !important; }
+html[data-reform-theme] h2[data-reform-role="heading"] { font-size: calc(var(--r-size) * 1.5) !important; }
+html[data-reform-theme] h3[data-reform-role="heading"] { font-size: calc(var(--r-size) * 1.25) !important; }
+html[data-reform-theme] :is(h4, h5, h6)[data-reform-role="heading"] { font-size: calc(var(--r-size) * 1.05) !important; }
+
+/* ---------- Code ---------- */
+html[data-reform-theme] [data-reform-role="code"] {
+  background: var(--r-code-bg) !important;
+  color: var(--r-text) !important;
+  font-family: var(--r-mono) !important;
+  font-size: calc(var(--r-size) * 0.85) !important;
+  line-height: 1.6 !important;
+  border: 1px solid var(--r-border) !important;
+  border-radius: var(--r-radius) !important;
+  padding: calc(var(--r-space) * 2) !important;
+  overflow-x: auto !important;
+  white-space: pre !important;
+}
+html[data-reform-theme] [data-reform-role="code"] :where(code, span) {
+  background: transparent !important;
+  font-family: inherit !important;
+  font-size: inherit !important;
+  padding: 0 !important;
+  border: 0 !important;
+}
+html[data-reform-theme] [data-reform-role="content"] :not(pre) > code {
+  background: var(--r-code-bg) !important;
+  color: var(--r-text) !important;
+  font-family: var(--r-mono) !important;
+  font-size: 0.88em !important;
+  padding: 0.1em 0.35em !important;
+  border-radius: calc(var(--r-radius) / 2) !important;
+}
+
+/* ---------- Tables ---------- */
+html[data-reform-theme] [data-reform-role="table"] {
+  display: block !important;
+  width: max-content !important;
+  max-width: 100% !important;
+  border: 0 !important;
+  overflow-x: auto !important;
+  border-collapse: collapse !important;
+  margin-block: calc(var(--r-space) * 2) !important;
+  background: transparent !important;
+  color: var(--r-text) !important;
+}
+html[data-reform-theme] [data-reform-role="table"] :where(th, td) {
+  border: 1px solid var(--r-border) !important;
+  padding: var(--r-space) calc(var(--r-space) * 1.5) !important;
+  background: transparent !important;
+  color: inherit !important;
+  text-align: start;
+}
+html[data-reform-theme] [data-reform-role="table"] th {
+  background: var(--r-surface) !important;
+  font-weight: 600 !important;
+}
+
+/* ---------- Callouts ---------- */
+html[data-reform-theme] [data-reform-role="callout"] {
+  background: var(--r-surface) !important;
+  color: var(--r-text) !important;
+  border: 1px solid var(--r-border) !important;
+  border-left: 4px solid var(--r-accent) !important;
+  border-radius: var(--r-radius) !important;
+  padding: calc(var(--r-space) * 1.5) calc(var(--r-space) * 2) !important;
+  margin: calc(var(--r-space) * 2) 0 !important;
+  font-style: normal !important;
+  font-size: calc(var(--r-size) * 0.94) !important;
+  line-height: var(--r-line) !important;
+}
+
+/* Links that sit in the frame but outside the root (e.g. an intro above the article)
+ * would otherwise keep the site's link colour on the theme's background. */
+html[data-reform-theme] [data-reform-role="frame"] a:not([data-reform-role="interactive"]):not(:is([data-reform-role="nav"], [data-reform-role="aside"], [role="banner"], body > header, body > div > header) a) {
+  color: var(--r-accent) !important;
+}
+
+/* ---------- Nav / aside (page chrome) ----------
+ * Navs inside the site's top banner keep the banner's colours (font only).
+ * Other navs and all asides (sidebars, tables of contents) get the theme's
+ * surface colours so they stay readable once the frame turns transparent. */
+html[data-reform-theme] :is([data-reform-role="nav"], [data-reform-role="aside"]) {
+  font-family: var(--r-font) !important;
+}
+html[data-reform-theme] :is([data-reform-role="nav"]:not(:is([role="banner"], body > header, body > div > header) *), [data-reform-role="aside"]) {
+  background-color: var(--r-surface) !important;
+  color: var(--r-text) !important;
+  border-color: var(--r-border) !important;
+  font-size: max(1em, calc(var(--r-size) * 0.8)) !important;
+  line-height: 1.5 !important;
+}
+html[data-reform-theme] :is([data-reform-role="nav"]:not(:is([role="banner"], body > header, body > div > header) *), [data-reform-role="aside"])
+  :where(div, ul, ol, li, span, p, section, header, small, strong, b):not([data-reform-role]) {
+  background-color: transparent !important;
+  color: inherit !important;
+  font-size: inherit !important;
+}
+html[data-reform-theme] :is([data-reform-role="nav"]:not(:is([role="banner"], body > header, body > div > header) *), [data-reform-role="aside"]) a {
+  color: var(--r-accent) !important;
+}
+
+/* ---------- Interactive: colour + font only ---------- */
+html[data-reform-theme] [data-reform-role="content"] a[data-reform-role="interactive"] {
+  color: var(--r-accent) !important;
+  text-decoration-color: color-mix(in srgb, var(--r-accent) 45%, transparent) !important;
+  text-underline-offset: 0.18em;
+}
+html[data-reform-theme] [data-reform-role="content"] :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), select, textarea)[data-reform-role="interactive"] {
+  background-color: var(--r-surface) !important;
+  color: var(--r-text) !important;
+  border-color: var(--r-border) !important;
+  font-family: var(--r-font) !important;
+}
+html[data-reform-theme] [data-reform-role="content"] button[data-reform-role="interactive"] {
+  font-family: var(--r-font) !important;
+}
+html[data-reform-theme] [data-reform-role="interactive"]:focus-visible {
+  outline: 3px solid var(--r-accent) !important;
+  outline-offset: 2px !important;
+}
+
+/* ---------- Math: colour only ---------- */
+html[data-reform-theme] :is(math, .katex, .MathJax, mjx-container) {
+  color: var(--r-text) !important;
+}
+/* Math rendered as black-on-transparent images (e.g. Wikipedia) vanishes on dark themes. */
+html[data-reform-theme="dark"] img:is([class*="math"], [src*="/math/render/"]) {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* ---------- Big text: larger targets via font size only ---------- */
+html[data-reform-theme="big-text"] [data-reform-role="content"] :is(button, input, select, textarea)[data-reform-role="interactive"] {
+  font-size: var(--r-size) !important;
+}
+html[data-reform-theme="big-text"] [data-reform-role="content"] a[data-reform-role="interactive"] {
+  text-decoration-thickness: 2px !important;
+}

@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 6 · Asymptotic Analysis — DemoLearn</title>
+<style>
+  /* Deliberately messy: tiny text, cramped spacing, inconsistent cards. */
+  body { margin: 0; font-family: Verdana, Arial, sans-serif; font-size: 12px; line-height: 1.2; background: #e9e9e9; color: #444; }
+  .topbar { background: #2d2d72; color: #fff; padding: 6px 10px; }
+  .topbar a { color: #ffd65c; margin-right: 9px; font-size: 11px; }
+  .layout { display: flex; gap: 4px; padding: 4px; }
+  .side { width: 190px; flex: none; background: #fafafa; border: 1px solid #ccc; padding: 4px; font-size: 11px; }
+  .side ul { padding-left: 14px; margin: 2px 0; }
+  .lesson { flex: 1; background: #fff; padding: 6px 9px; border: 2px solid #bbb; min-width: 0; }
+  h1 { font-size: 19px; margin: 2px 0; color: #222; font-family: "Times New Roman", serif; }
+  h2 { font-size: 15px; margin: 8px 0 2px; color: #a33; }
+  h3 { font-size: 13px; margin: 6px 0 2px; color: #355; text-decoration: underline; }
+  p { margin: 3px 0; }
+  .card { background: #fffbe6; border: 1px dashed #d9c27a; padding: 3px 6px; margin: 4px 0; }
+  .card.blue { background: #e7f1ff; border: 3px solid #8ab4f8; border-radius: 0 14px 0 14px; }
+  .note { background: #eef8ee; border-left: 6px solid #5a5; padding: 2px 5px; font-size: 11px; }
+  .warning { background: #ffecec; border: 1px solid #f66; padding: 5px; color: #900; font-weight: bold; }
+  pre { background: #222; color: #9f9; font-size: 10px; padding: 3px; overflow: auto; }
+  table { border: 1px solid #999; font-size: 10px; }
+  td, th { border: 1px solid #aaa; padding: 1px 3px; }
+  .progress { height: 6px; background: #ccc; margin: 4px 0; }
+  .progress > div { height: 100%; width: 40%; background: #3c3; }
+  .quiz { border: 1px solid #999; padding: 4px; margin-top: 6px; background: #f7f7ff; }
+  .quiz fieldset { border: 0; padding: 2px; margin: 0; }
+  #quiz-result { font-weight: bold; }
+  .wide { width: 1400px; height: 4px; background: repeating-linear-gradient(90deg, #f99 0 10px, #fff 10px 20px); }
+  form label { display: block; margin-top: 3px; }
+  .error { color: #c00; font-size: 10px; }
+  .pager { display: flex; justify-content: space-between; margin-top: 8px; font-size: 11px; }
+  footer { font-size: 10px; color: #777; padding: 6px 10px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <strong>DemoLearn</strong>
+    <nav aria-label="Main">
+      <a href="#">Dashboard</a><a href="#">Courses</a><a href="#">Calendar</a><a href="#">Profile</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+      <b>Unit 2 · Algorithms</b>
+      <ul>
+        <li><a href="#">L4 · Recursion</a></li>
+        <li><a href="#">L5 · Sorting</a></li>
+        <li><b>L6 · Asymptotic analysis</b></li>
+        <li><a href="#">L7 · Hashing</a></li>
+      </ul>
+      <p>Course progress</p>
+      <div class="progress" role="progressbar" aria-valuenow="40" aria-valuemin="0" aria-valuemax="100"><div></div></div>
+      <p>40% complete</p>
+    </aside>
+
+    <main class="lesson" id="lesson">
+      <h1>Understanding tight bounds</h1>
+      <p><small>Lesson 6 · 18 min read · updated 2 days ago</small></p>
+
+      <div class="card">
+        <h3>Learning outcomes</h3>
+        <ul>
+          <li>Explain the difference between O, Ω and Θ notation.</li>
+          <li>Prove a tight bound for a simple polynomial running time.</li>
+          <li>Recognise common complexity classes from code.</li>
+        </ul>
+      </div>
+
+      <h2>Why we need bounds</h2>
+      <p>When we analyse an algorithm we rarely care about the exact number of steps it takes. Instead we want to know how the running time <em>grows</em> as the input gets larger. Two algorithms that take 3n + 2 and 5n − 7 steps behave the same way for large inputs: doubling n roughly doubles the work. Asymptotic notation lets us talk about this growth rate while ignoring constant factors and lower-order terms that stop mattering as n becomes large.</p>
+      <p>Big-O gives an upper bound, Big-Omega gives a lower bound, and Big-Theta gives a <strong>tight</strong> bound: the function is squeezed between two constant multiples of the same reference function. In interviews and in practice, people often say “O” when they really mean “Θ”, so it is worth being precise about which one you are using.</p>
+
+      <div class="note">
+        <b>Definition.</b> f(n) = Θ(g(n)) if there exist positive constants c₁, c₂ and n₀ such that c₁·g(n) ≤ f(n) ≤ c₂·g(n) for all n ≥ n₀.
+      </div>
+
+      <p>Formally, the definition can be written as:</p>
+      <math display="block" alttext="0 \le c_1 g(n) \le f(n) \le c_2 g(n)">
+        <mrow>
+          <mn>0</mn><mo>≤</mo><msub><mi>c</mi><mn>1</mn></msub><mi>g</mi><mo>(</mo><mi>n</mi><mo>)</mo>
+          <mo>≤</mo><mi>f</mi><mo>(</mo><mi>n</mi><mo>)</mo>
+          <mo>≤</mo><msub><mi>c</mi><mn>2</mn></msub><mi>g</mi><mo>(</mo><mi>n</mi><mo>)</mo>
+        </mrow>
+      </math>
+
+      <h2>A worked example</h2>
+      <h3>Counting steps</h3>
+      <p>Consider the following function, which compares every pair of elements in a list. The outer loop runs n times and the inner loop runs up to n times for each outer iteration.</p>
+<pre><code class="language-python">def count_pairs(items):
+    total = 0
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            if items[i] == items[j]:
+                total += 1
+    return total</code></pre>
+      <p>The inner comparison runs n(n − 1)/2 times, which is ½n² − ½n. For n ≥ 2 this is between ¼n² and ½n², so the running time is Θ(n²).</p>
+
+      <div class="warning">Warning: Θ(n²) does not mean “exactly n² steps”. Constant factors still matter when you compare real programs on small inputs!</div>
+
+      <h3>A faster version</h3>
+      <p>Using a dictionary to count occurrences turns the quadratic algorithm into a linear one:</p>
+<pre><code class="language-python">from collections import Counter
+
+def count_pairs_fast(items):
+    return sum(k * (k - 1) // 2 for k in Counter(items).values())</code></pre>
+
+      <h2>Common growth rates</h2>
+      <table>
+        <thead><tr><th>Class</th><th>Name</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr><td>Θ(1)</td><td>Constant</td><td>Array index lookup</td></tr>
+          <tr><td>Θ(log n)</td><td>Logarithmic</td><td>Binary search</td></tr>
+          <tr><td>Θ(n)</td><td>Linear</td><td>Single pass over a list</td></tr>
+          <tr><td>Θ(n log n)</td><td>Linearithmic</td><td>Merge sort</td></tr>
+          <tr><td>Θ(n²)</td><td>Quadratic</td><td>Comparing all pairs</td></tr>
+        </tbody>
+      </table>
+      <div class="wide" title="deliberately wider than the viewport"></div>
+
+      <div class="card blue">
+        <h3>Check your understanding</h3>
+        <div class="quiz" id="quiz">
+          <fieldset>
+            <legend>1. What is the tight bound of 3n² + 10n + 7?</legend>
+            <label><input type="radio" name="q1" value="a"> Θ(n)</label>
+            <label><input type="radio" name="q1" value="b"> Θ(n²)</label>
+            <label><input type="radio" name="q1" value="c"> Θ(n³)</label>
+          </fieldset>
+          <fieldset>
+            <legend>2. Binary search runs in…</legend>
+            <label><input type="radio" name="q2" value="a"> Θ(log n)</label>
+            <label><input type="radio" name="q2" value="b"> Θ(n)</label>
+          </fieldset>
+          <fieldset>
+            <legend>3. If f(n) = O(g(n)), then f is always Θ(g(n)).</legend>
+            <label><input type="radio" name="q3" value="true"> True</label>
+            <label><input type="radio" name="q3" value="false"> False</label>
+          </fieldset>
+          <button type="button" id="check-quiz">Check answers</button>
+          <p id="quiz-result" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <h2>Ask a mentor</h2>
+      <form id="ask-form" novalidate>
+        <label for="ask-name">Your name</label>
+        <input id="ask-name" name="name" type="text" placeholder="Ada Lovelace">
+        <span class="error" id="ask-name-error"></span>
+        <label for="ask-email">Email</label>
+        <input id="ask-email" name="email" type="email" placeholder="you@example.com">
+        <span class="error" id="ask-email-error"></span>
+        <label for="ask-topic">Topic</label>
+        <select id="ask-topic" name="topic">
+          <option value="">Choose…</option><option>Big-O</option><option>Big-Omega</option><option>Big-Theta</option>
+        </select>
+        <label for="ask-question">Question</label>
+        <textarea id="ask-question" name="question" rows="3"></textarea>
+        <span class="error" id="ask-question-error"></span>
+        <br><button type="submit">Send question</button>
+        <p id="ask-result" aria-live="polite"></p>
+      </form>
+
+      <h2>More examples</h2>
+      <div id="more-list">
+        <p>Example 1: a loop that halves n each time runs Θ(log n) times.</p>
+      </div>
+      <button type="button" id="load-more">Load more</button>
+
+      <div class="pager">
+        <a href="#prev" id="prev">← Previous: Sorting</a>
+        <a href="#next" id="next">Next: Hashing →</a>
+      </div>
+    </main>
+  </div>
+  <footer>© DemoLearn — test page for REFORM. Not a real course.</footer>
+
+<script>
+  // Quiz scoring
+  const answers = { q1: 'b', q2: 'a', q3: 'false' };
+  document.getElementById('check-quiz').addEventListener('click', () => {
+    let score = 0, answered = 0;
+    for (const [q, correct] of Object.entries(answers)) {
+      const picked = document.querySelector(`input[name="${q}"]:checked`);
+      if (picked) answered++;
+      if (picked && picked.value === correct) score++;
+    }
+    document.getElementById('quiz-result').textContent =
+      answered < 3 ? `Answer all questions (${answered}/3 answered).` : `You scored ${score}/3${score === 3 ? ' — perfect!' : '.'}`;
+  });
+
+  // Form validation
+  document.getElementById('ask-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const errs = {
+      name: f.name.value.trim() ? '' : 'Please enter your name.',
+      email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.value) ? '' : 'Please enter a valid email.',
+      question: f.question.value.trim().length >= 10 ? '' : 'Questions need at least 10 characters.',
+    };
+    for (const [k, v] of Object.entries(errs)) document.getElementById(`ask-${k}-error`).textContent = v;
+    const ok = Object.values(errs).every((v) => !v);
+    document.getElementById('ask-result').textContent = ok ? 'Thanks! A mentor will reply soon.' : '';
+  });
+
+  // Late content (tests REFORM's MutationObserver)
+  let n = 1;
+  document.getElementById('load-more').addEventListener('click', () => {
+    const box = document.getElementById('more-list');
+    for (let i = 0; i < 2; i++) {
+      n++;
+      const h = document.createElement('h3');
+      h.textContent = `Example ${n}`;
+      const p = document.createElement('p');
+      p.textContent = n % 2 ? 'Nested loops over the same list usually mean Θ(n²) work.' : 'Sorting first and then scanning once costs Θ(n log n).';
+      const pre = document.createElement('pre');
+      pre.textContent = n % 2 ? 'for a in xs:\n    for b in xs:\n        ...' : 'xs.sort()\nfor x in xs:\n    ...';
+      box.append(h, p, pre);
+    }
+  });
+</script>
+</body>
+</html>

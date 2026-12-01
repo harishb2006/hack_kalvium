@@ -1,0 +1,17 @@
+/* Focus mode: dim page chrome (never hide it), leave room for the TOC. */
+html[data-reform-theme="focus"] :is([data-reform-role="nav"], [data-reform-role="aside"]) {
+  opacity: 0.35 !important;
+  transition: opacity 0.2s ease !important;
+}
+html[data-reform-theme="focus"] :is([data-reform-role="nav"], [data-reform-role="aside"]):is(:hover, :focus-within) {
+  opacity: 1 !important;
+}
+/* Wide screens: centre the column in the space left of the TOC (300px gutter).
+ * Percentages are relative to the column's own container, so this also works
+ * when the site places the content next to a sidebar. */
+@media (min-width: 1200px) {
+  html[data-reform-theme="focus"] [data-reform-role="content"] {
+    margin-inline-start: max(calc(var(--r-space) * 2), calc((100% - var(--r-width) - 300px) / 2)) !important;
+    margin-inline-end: 300px !important;
+  }
+}

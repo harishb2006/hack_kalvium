@@ -1,0 +1,40 @@
+/* Arcade 3D world: glass panels over REFORM's 3D scene (a fixed canvas behind the page). */
+html[data-reform-theme][data-reform-world="arcade"] {
+  background: var(--r-bg) !important;
+  scrollbar-color: var(--r-border) var(--r-bg);
+}
+html[data-reform-theme][data-reform-world="arcade"] body,
+html[data-reform-theme][data-reform-world="arcade"] [data-reform-role="frame"] {
+  background: transparent !important;
+}
+html[data-reform-theme][data-reform-world="arcade"] [data-reform-role="content"] {
+  background: color-mix(in srgb, var(--r-surface) 80%, transparent) !important;
+  backdrop-filter: blur(6px);
+  border: 1px solid color-mix(in srgb, var(--r-border) 55%, transparent) !important;
+  border-radius: var(--r-radius) !important;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--r-border) 30%, transparent), inset 0 0 0 1px rgb(255 255 255 / 0.06) !important;
+  margin-top: 16px !important;
+  margin-bottom: 24px !important;
+}
+/* :not(#_) lifts specificity above the Codeforces adapter's table reset. */
+html[data-reform-theme][data-reform-world="arcade"] .datatable:not(#_) {
+  background-color: color-mix(in srgb, var(--r-surface) 88%, transparent) !important;
+  backdrop-filter: blur(6px);
+  border-radius: var(--r-radius) !important;
+}
+html[data-reform-theme][data-reform-world="arcade"] :is(.roundbox, .menu-box, .second-level-menu, .sidebox) {
+  background-color: color-mix(in srgb, var(--r-surface) 82%, transparent) !important;
+  backdrop-filter: blur(4px);
+  border-color: color-mix(in srgb, var(--r-accent) 45%, transparent) !important;
+}
+html[data-reform-theme][data-reform-world="arcade"] :is([data-reform-role="heading"], .header .title) {
+  color: #ffffff !important;
+  text-shadow: 0 0 6px var(--r-accent), 0 0 18px color-mix(in srgb, var(--r-border) 70%, transparent) !important;
+}
+html[data-reform-theme][data-reform-world="arcade"] [data-reform-role="code"] {
+  border-color: color-mix(in srgb, var(--r-accent) 55%, transparent) !important;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--r-accent) 22%, transparent) !important;
+}
+html[data-reform-theme][data-reform-world="arcade"] a:hover {
+  text-shadow: 0 0 8px var(--r-accent) !important;
+}

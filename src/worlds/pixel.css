@@ -1,0 +1,58 @@
+/* Pixel Quest world: chunky pixel boxes, hard shadows, pixel font for titles. */
+html[data-reform-theme][data-reform-world="pixel"] {
+  scrollbar-color: var(--r-accent) var(--r-bg);
+}
+html[data-reform-theme][data-reform-world="pixel"] body {
+  background-color: var(--r-bg) !important;
+  background-image:
+    radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1.5px),
+    radial-gradient(rgb(255 204 51 / 0.08) 1px, transparent 1.5px) !important;
+  background-size: 24px 24px, 72px 72px !important;
+  background-position: 0 0, 12px 12px !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] [data-reform-role="frame"] {
+  background-color: transparent !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] :is([data-reform-role="heading"], .roundbox .caption, .header .title, .section-title) {
+  font-family: "REFORM Pixel", var(--r-mono) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.6 !important;
+  text-shadow: 2px 2px 0 #000 !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] [data-reform-role="heading"] {
+  font-size: calc(var(--r-size) * 0.95) !important;
+  color: var(--r-accent) !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] [data-reform-role="content"] .header .title {
+  font-size: calc(var(--r-size) * 1.3) !important;
+  color: var(--r-text) !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] :is(.roundbox .caption, .section-title) {
+  font-size: calc(var(--r-size) * 0.75) !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] :is([data-reform-role="content"], [data-reform-role="code"], [data-reform-role="callout"], .roundbox, .sample-test, .menu-box) {
+  border: 4px solid var(--r-border) !important;
+  border-radius: 0 !important;
+  box-shadow: 6px 6px 0 0 rgb(0 0 0 / 0.85) !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] [data-reform-role="content"] {
+  background: var(--r-surface) !important;
+  margin-top: 16px !important;
+  margin-bottom: 24px !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] [data-reform-role="content"] [data-reform-role="code"] {
+  box-shadow: 4px 4px 0 0 rgb(0 0 0 / 0.85) !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] [data-reform-role="table"] :is(th, td) {
+  border-width: 2px !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] a:hover {
+  background-color: var(--r-accent) !important;
+  color: var(--r-bg) !important;
+  text-decoration: none !important;
+}
+html[data-reform-theme][data-reform-world="pixel"] ::selection {
+  background: var(--r-accent);
+  color: var(--r-bg);
+}

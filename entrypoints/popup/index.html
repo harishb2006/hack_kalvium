@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REFORM</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1>REFORM</h1>
+        <p class="tagline">Better interfaces. Same sites.</p>
+      </div>
+      <label class="switch" title="Turn REFORM on or off for this site">
+        <input id="enabled" type="checkbox" role="switch" checked />
+        <span aria-hidden="true"></span>
+        <span class="sr">Enabled on this site</span>
+      </label>
+    </header>
+    <p id="meta" class="meta">Checking this page…</p>
+
+    <div id="unavailable" class="notice" hidden></div>
+
+    <main id="main" hidden>
+      <section>
+        <h2>Themes</h2>
+        <div id="themes" class="themes" role="group" aria-label="Themes"></div>
+      </section>
+
+      <section id="worlds" hidden>
+        <h2>Codeforces worlds</h2>
+        <div id="world-list" class="themes" role="group" aria-label="Codeforces worlds"></div>
+        <p class="fine left">Restyle, editor, pixel HUD or 3D scene. Moments stay off during live contests.</p>
+      </section>
+
+      <section id="ai">
+        <h2>Ask AI</h2>
+        <div id="ai-nokey" class="notice small" hidden>
+          Add an API key in <button class="link" id="open-settings">Settings</button> to use AI.
+        </div>
+        <div id="ai-body">
+          <textarea id="prompt" rows="2" maxlength="500" placeholder="Describe the UI you want…"></textarea>
+          <div id="chips" class="chips"></div>
+          <div class="row">
+            <button id="restyle" class="btn primary">Restyle</button>
+            <button id="rebuild" class="btn">Rebuild</button>
+          </div>
+          <p id="ai-status" class="status" aria-live="polite"></p>
+          <button id="save-theme" class="btn ghost" hidden>Save as theme</button>
+        </div>
+      </section>
+
+      <section>
+        <button id="restore" class="btn restore">Restore original website</button>
+        <p class="fine">Themes run locally. AI sends a page outline only when asked.</p>
+        <p class="fine"><button class="link" id="footer-settings">Settings &amp; custom themes</button></p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

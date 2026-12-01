@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REFORM Settings</title>
+    <meta name="manifest.open_in_tab" content="true" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>REFORM</h1>
+        <p class="muted">Better interfaces. Same websites.</p>
+      </header>
+
+      <section>
+        <h2>AI provider</h2>
+        <p class="muted">
+          Any OpenAI-compatible Chat Completions endpoint. Your key stays in this browser and is only sent to the
+          provider you choose, and only when you click an AI button.
+        </p>
+        <form id="ai-form">
+          <label>Provider
+            <select id="provider">
+              <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic (OpenAI-compatible)</option>
+              <option value="openrouter">OpenRouter</option>
+              <option value="groq">Groq</option>
+              <option value="ollama">Ollama (local)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <label>Base URL <input id="baseUrl" type="url" required placeholder="https://api.openai.com/v1" /></label>
+          <label>Model <input id="model" required placeholder="gpt-4o-mini" /></label>
+          <label>API key <input id="apiKey" type="password" autocomplete="off" placeholder="sk-…" /></label>
+          <div class="row">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" id="test">Test connection</button>
+          </div>
+          <p id="ai-status" class="status" aria-live="polite"></p>
+        </form>
+      </section>
+
+      <section>
+        <h2>Custom themes</h2>
+        <p id="no-themes" class="muted">No custom themes yet. Use “Save as theme” after an AI Restyle.</p>
+        <ul id="themes" class="themes"></ul>
+      </section>
+
+      <section>
+        <h2>Privacy</h2>
+        <p class="muted">
+          Themes run entirely on your device. When you click Restyle or Rebuild, REFORM sends a compact outline of the
+          current page (headings, text snippets, labels — never form values) to your chosen AI provider. Nothing else
+          is collected or sent anywhere.
+        </p>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

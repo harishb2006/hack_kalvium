@@ -1,0 +1,93 @@
+/*
+ * LeetCode world for Codeforces. Problem pages get a split layout: the statement as a
+ * card on the left, REFORM's editor pane (Shadow DOM) fixed on the right.
+ * Only containers change layout; interactive elements keep display/position.
+ */
+html[data-reform-theme][data-reform-world="leetcode"],
+html[data-reform-theme][data-reform-world="leetcode"] body,
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="frame"] {
+  background-color: var(--r-surface) !important;
+}
+
+/* Split layout, only while the editor pane is on the page. */
+@media (min-width: 1000px) {
+  html[data-reform-theme][data-reform-world="leetcode"] body:has(> [data-reform-ui="cf-editor"]) {
+    margin-right: min(46vw, 780px) !important;
+  }
+}
+@media (max-width: 999px) {
+  html[data-reform-theme][data-reform-world="leetcode"] body:has(> [data-reform-ui="cf-editor"]) {
+    margin-bottom: 48vh !important;
+  }
+}
+html[data-reform-theme][data-reform-world="leetcode"] body:has(> [data-reform-ui="cf-editor"]) #body {
+  min-width: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 16px !important;
+}
+/* Statement first, Codeforces' sidebar boxes underneath it. */
+html[data-reform-theme][data-reform-world="leetcode"] body:has(> [data-reform-ui="cf-editor"]) #body > div:has(> #pageContent) {
+  display: flex !important;
+  flex-direction: column !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] body:has(> [data-reform-ui="cf-editor"]) #pageContent {
+  order: 1;
+  margin-right: 0 !important;
+  width: auto !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] body:has(> [data-reform-ui="cf-editor"]) #sidebar {
+  order: 2;
+  float: none !important;
+  width: auto !important;
+  margin: 16px 0 24px !important;
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  background: transparent !important;
+}
+
+/* Statement card */
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="content"] {
+  max-width: none !important;
+  background: var(--r-bg) !important;
+  border: 1px solid var(--r-border) !important;
+  border-radius: 12px !important;
+  padding: 20px 24px 28px !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.06) !important;
+  margin-top: 12px !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="content"] .header {
+  text-align: left !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="content"] .header .title {
+  font-size: calc(var(--r-size) * 1.55) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+  margin-bottom: 8px !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="content"] :is(.time-limit, .memory-limit, .input-file, .output-file) {
+  display: inline-block !important;
+  margin: 0 6px 6px 0 !important;
+  padding: 2px 10px !important;
+  border-radius: 999px !important;
+  background: var(--r-surface) !important;
+  color: var(--r-muted) !important;
+  font-size: 0.8em !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="content"] .property-title {
+  display: inline !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="content"] .property-title::after {
+  content: ": ";
+}
+html[data-reform-theme][data-reform-world="leetcode"] [data-reform-role="content"] .section-title {
+  font-size: calc(var(--r-size) * 1.05) !important;
+  font-weight: 600 !important;
+  margin-top: 22px !important;
+}
+html[data-reform-theme][data-reform-world="leetcode"] .roundbox {
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.05) !important;
+}
