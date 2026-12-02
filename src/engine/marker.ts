@@ -41,6 +41,7 @@ export function markWithin(scope: Element, selectors: RoleSelectors): void {
 }
 
 export function clearMarks(doc: Document): void {
+  doc.querySelectorAll('[data-reform-kalvium-prose]').forEach((el) => el.removeAttribute('data-reform-kalvium-prose'));
   doc.querySelectorAll(`[${ROLE_ATTR}]`).forEach((el) => el.removeAttribute(ROLE_ATTR));
 }
 

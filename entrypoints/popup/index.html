@@ -8,55 +8,104 @@
   </head>
   <body>
     <header class="top">
+      <img src="/icon.svg" width="34" height="34" alt="" />
       <div>
         <h1>REFORM</h1>
-        <p class="tagline">Better interfaces. Same sites.</p>
+        <p class="tagline">One Web. Your Experience.</p>
       </div>
-      <label class="switch" title="Turn REFORM on or off for this site">
+      <label class="switch" title="Enable REFORM on this site">
         <input id="enabled" type="checkbox" role="switch" checked />
         <span aria-hidden="true"></span>
         <span class="sr">Enabled on this site</span>
       </label>
     </header>
-    <p id="meta" class="meta">Checking this page…</p>
-
-    <div id="unavailable" class="notice" hidden></div>
+    <div id="current" class="current">
+      <span id="host">Checking this page…</span>
+      <span id="mode" class="mode" hidden></span>
+    </div>
+    <p id="unavailable" class="notice" role="status" hidden></p>
 
     <main id="main" hidden>
+      <section class="intent">
+        <label for="prompt">Describe your ideal page</label>
+        <textarea id="prompt" rows="2" maxlength="500" placeholder="How would you like to experience this page?" aria-describedby="ai-note"></textarea>
+        <div id="chips" class="chips" aria-label="Example prompts"></div>
+        <button id="personalize" class="btn primary">Personalize page</button>
+        <p id="ai-note" class="fine"></p>
+      </section>
+
       <section>
-        <h2>Themes</h2>
+        <h2>Profiles</h2>
+        <div id="profiles" class="profiles" role="group" aria-label="Reading profiles"></div>
+      </section>
+
+      <section class="actions">
+        <div class="row">
+          <button id="restore" class="btn">Restore original</button>
+          <button id="save" class="btn">Save preferences</button>
+        </div>
+        <p id="status" class="status" role="status"></p>
+      </section>
+
+      <details id="customize">
+        <summary>Customize experience</summary>
+        <p id="custom-mode" class="fine left"></p>
+        <div class="controls">
+          <label>Theme
+            <select id="palette"><option value="light">Light</option><option value="warm">Warm</option><option value="dark">Dark</option></select>
+          </label>
+          <label>Font
+            <select id="font"><option value="system">System sans</option><option value="serif">Book serif</option><option value="readable">Readable sans</option><option value="mono">Monospace</option></select>
+          </label>
+          <label>Text size <input id="size" type="number" min="14" max="26" step="1" required /></label>
+          <label>Line spacing <input id="spacing" type="number" min="1.4" max="2.2" step="0.01" required /></label>
+          <label>Width (px) <input id="width" type="number" min="480" max="1040" step="1" required /></label>
+          <label>Paragraph gap (px) <input id="gap" type="number" min="8" max="32" step="1" required /></label>
+          <label>Text contrast
+            <select id="contrast"><option value="standard">Standard</option><option value="high">High</option></select>
+          </label>
+        </div>
+        <div class="checks">
+          <label><input id="distractions" type="checkbox" /> Hide identifiable distractions</label>
+          <label><input id="highlight" type="checkbox" /> Highlight key text and references</label>
+          <label><input id="animations" type="checkbox" /> Reduce reading animations</label>
+        </div>
+        <div class="row">
+          <button id="apply" class="btn">Apply changes</button>
+          <button id="reset" class="btn">Reset profile</button>
+        </div>
+      </details>
+
+      <details id="more">
+        <summary>Themes &amp; tools</summary>
         <div id="themes" class="themes" role="group" aria-label="Themes"></div>
-      </section>
-
-      <section id="worlds" hidden>
-        <h2>Codeforces worlds</h2>
-        <div id="world-list" class="themes" role="group" aria-label="Codeforces worlds"></div>
-        <p class="fine left">Restyle, editor, pixel HUD or 3D scene. Moments stay off during live contests.</p>
-      </section>
-
-      <section id="ai">
-        <h2>Ask AI</h2>
-        <div id="ai-nokey" class="notice small" hidden>
-          Add an API key in <button class="link" id="open-settings">Settings</button> to use AI.
+        <div id="worlds" hidden>
+          <h2>Codeforces worlds</h2>
+          <div id="world-list" class="themes" role="group" aria-label="Codeforces worlds"></div>
         </div>
-        <div id="ai-body">
-          <textarea id="prompt" rows="2" maxlength="500" placeholder="Describe the UI you want…"></textarea>
-          <div id="chips" class="chips"></div>
+        <div id="legacy-ai" hidden>
+          <label for="legacy-prompt">Layout experimentation</label>
+          <textarea id="legacy-prompt" rows="2" maxlength="500" placeholder="Describe a restyle or layout"></textarea>
+          <p class="fine left">Restyle and Rebuild can send a page outline to your AI provider.</p>
           <div class="row">
-            <button id="restyle" class="btn primary">Restyle</button>
-            <button id="rebuild" class="btn">Rebuild</button>
+            <button id="restyle" class="btn">Restyle with outline</button>
+            <button id="rebuild" class="btn">Rebuild with outline</button>
           </div>
-          <p id="ai-status" class="status" aria-live="polite"></p>
-          <button id="save-theme" class="btn ghost" hidden>Save as theme</button>
+          <button id="save-theme" class="btn ghost" hidden>Save AI theme</button>
         </div>
-      </section>
-
-      <section>
-        <button id="restore" class="btn restore">Restore original website</button>
-        <p class="fine">Themes run locally. AI sends a page outline only when asked.</p>
-        <p class="fine"><button class="link" id="footer-settings">Settings &amp; custom themes</button></p>
-      </section>
+      </details>
     </main>
+    <dialog id="outline-confirm" aria-labelledby="outline-title">
+      <form method="dialog">
+        <h2 id="outline-title">Send page outline?</h2>
+        <p>Your configured provider will receive headings, text snippets, and labels from this page.</p>
+        <div class="row">
+          <button class="btn" value="cancel" autofocus>Cancel</button>
+          <button class="btn primary" value="send">Send and continue</button>
+        </div>
+      </form>
+    </dialog>
+    <footer><button class="link" id="settings">Settings &amp; AI provider</button></footer>
     <script type="module" src="./main.ts"></script>
   </body>
 </html>

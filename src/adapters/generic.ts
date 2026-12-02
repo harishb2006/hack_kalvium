@@ -2,22 +2,33 @@ import { LIMITS } from '../config';
 import { CONTENT_SELECTORS, PAGE_SELECTORS, markEl, markWithin } from '../engine/marker';
 import type { Adapter } from './types';
 
-const SEMANTIC_ROOTS = ['main', 'article', '[role="main"]'];
+const SEMANTIC_ROOTS = ['main', '[role="main"]', 'article', '[role="article"]'];
+const NON_READING = '[hidden], [inert], [aria-hidden="true"], nav, aside, form, dialog, [role="navigation"], [role="complementary"], [role="dialog"]';
+
+function isVisibleCandidate(el: Element): boolean {
+  if (el.closest(NON_READING)) return false;
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  return style?.display !== 'none' && style?.visibility !== 'hidden' && style?.visibility !== 'collapse';
+}
 
 export function textLength(el: Element): number {
   return (el.textContent ?? '').replace(/\s+/g, ' ').trim().length;
 }
 
 /** Paragraph-text score per element: each <p> adds its length to all ancestors. */
-function paragraphScores(doc: Document): Map<Element, number> {
+function paragraphScores(start: Element): Map<Element, number> {
   const scores = new Map<Element, number>();
-  doc.querySelectorAll('p').forEach((p) => {
-    const len = textLength(p);
-    if (len < 25) return;
-    for (let el = p.parentElement; el; el = el.parentElement) {
+  const paragraphs = start.querySelectorAll('p');
+  for (let index = 0; index < Math.min(paragraphs.length, LIMITS.analyzerMaxElements); index++) {
+    const paragraph = paragraphs[index]!;
+    if (paragraph.closest(NON_READING)) continue;
+    const len = textLength(paragraph);
+    if (len < 25) continue;
+    for (let el = paragraph.parentElement; el; el = el.parentElement) {
       scores.set(el, (scores.get(el) ?? 0) + len);
+      if (el === start) break;
     }
-  });
+  }
   return scores;
 }
 
@@ -27,9 +38,10 @@ function paragraphScores(doc: Document): Map<Element, number> {
  * containing a <nav> are penalised so we stop above the article, not around the menu.
  */
 export function scoreContentRoot(doc: Document, start: Element | null = doc.body): Element | null {
-  const scores = paragraphScores(doc);
-  let current: Element | null = start;
-  if (!current || !scores.get(current)) return null;
+  if (!start) return null;
+  const scores = paragraphScores(start);
+  let current = start;
+  if (!scores.get(current)) return null;
   for (;;) {
     const total: number = scores.get(current) ?? 0;
     let best: Element | null = null;
@@ -37,7 +49,7 @@ export function scoreContentRoot(doc: Document, start: Element | null = doc.body
     for (const child of Array.from(current.children)) {
       const raw = scores.get(child) ?? 0;
       const score = child.querySelector('nav') ? raw * 0.8 : raw;
-      if (score > bestScore) [best, bestScore] = [child, score];
+      if (score > bestScore && isVisibleCandidate(child)) [best, bestScore] = [child, score];
     }
     if (!best || bestScore < total * 0.7) return current === doc.body ? null : current;
     current = best;
@@ -56,8 +68,9 @@ function refine(doc: Document, el: Element): Element {
 
 export function findGenericRoot(doc: Document): Element | null {
   for (const sel of SEMANTIC_ROOTS) {
-    const el = doc.querySelector(sel);
-    if (el && textLength(el) >= LIMITS.minRootText) return refine(doc, el);
+    for (const el of doc.querySelectorAll(sel)) {
+      if (isVisibleCandidate(el) && textLength(el) >= LIMITS.minRootText) return refine(doc, el);
+    }
   }
   const scored = scoreContentRoot(doc);
   return scored && textLength(scored) >= LIMITS.minRootText ? scored : null;

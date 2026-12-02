@@ -20,6 +20,13 @@ describe('generic adapter', () => {
     expect(findGenericRoot(document)?.id).toBe('m');
   });
 
+  it('picks a visible reading landmark over hidden content and navigation text', () => {
+    const text = 'This is a sufficiently long paragraph for the reading area. '.repeat(20);
+    setPage(`<main hidden><p>${text}</p></main>
+      <div role="main" id="visible"><nav><p>${text.repeat(3)}</p></nav><article id="body"><p>${text}</p></article></div>`);
+    expect(findGenericRoot(document)?.id).toBe('body');
+  });
+
   it('returns null (adapter "none") when the page has too little text', () => {
     setPage('<main><p>Short.</p></main>');
     expect(findGenericRoot(document)).toBeNull();

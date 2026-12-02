@@ -1,0 +1,54 @@
+html[data-reform-theme^="experience-"] [data-reform-role="content"] {
+  box-sizing: border-box !important;
+  max-inline-size: min(100%, var(--r-width)) !important;
+  margin-inline: auto !important;
+  padding: clamp(12px, 2.5vw, 28px) !important;
+  background: var(--r-bg) !important;
+  color: var(--r-text) !important;
+  font: var(--r-size)/var(--r-line) var(--r-font) !important;
+  color-scheme: var(--r-scheme);
+}
+html[data-reform-theme^="experience-"] [data-reform-role="content"]
+  :is(p, li, dd, dt, blockquote, figcaption):not(:is(nav, aside, form, [role="navigation"], [role="complementary"], [role="dialog"], [contenteditable]) *) {
+  color: var(--r-text) !important;
+  background-color: transparent !important;
+  font: var(--r-size)/var(--r-line) var(--r-font) !important;
+}
+html[data-reform-theme^="experience-"] [data-reform-role="content"]
+  p:not(:is(nav, aside, form, [role="navigation"], [role="complementary"], [role="dialog"], [contenteditable]) *) {
+  margin-block: 0 var(--r-space) !important;
+}
+html[data-reform-theme^="experience-"] [data-reform-role="content"]
+  [data-reform-role="heading"]:not(:is(nav, aside, form, [role="navigation"], [role="complementary"], [role="dialog"], [contenteditable]) *) {
+  color: var(--r-text) !important;
+  background: transparent !important;
+  font: 700 var(--r-heading-size, 1.15em)/1.24 var(--r-font) !important;
+  margin-block: 1.35em 0.5em !important;
+}
+html[data-reform-theme^="experience-"] [data-reform-role="content"] h1 { --r-heading-size: 2.2em; }
+html[data-reform-theme^="experience-"] [data-reform-role="content"] h2 { --r-heading-size: 1.55em; }
+html[data-reform-theme^="experience-"] [data-reform-role="content"] h3 { --r-heading-size: 1.25em; }
+html[data-reform-theme^="experience-"] [data-reform-role="content"]
+  :is(p, li, dd, figcaption, h1, h2, h3) a[href]:not(:is(nav, aside, form, [role="navigation"], [role="complementary"], [role="dialog"], [contenteditable]) *) {
+  color: var(--r-accent) !important;
+  text-decoration: underline !important;
+  text-underline-offset: 0.18em;
+}
+html[data-reform-theme="experience-study"] [data-reform-role="content"] {
+  border-block-start: 3px solid var(--r-border) !important;
+}
+html[data-reform-theme="experience-research"] [data-reform-role="content"]
+  h2[data-reform-role="heading"]:not(:is(nav, aside, form, [role="navigation"], [role="complementary"], [role="dialog"], [contenteditable]) *) {
+  border-block-end: 1px solid var(--r-border) !important;
+  padding-block-end: 0.35em !important;
+}
+html[data-reform-theme^="experience-"] [data-reform-role="content"]
+  :is(pre, table):not(:is(form, [role="dialog"], [contenteditable]) *) {
+  color: var(--r-text) !important;
+  background-color: var(--r-surface) !important;
+}
+html[data-reform-theme^="experience-"] [data-reform-role="content"]
+  img:not(:is(nav, aside, form, [role="navigation"], [role="complementary"], [role="dialog"], [contenteditable]) *) {
+  max-inline-size: 100% !important;
+  block-size: auto;
+}

@@ -1,198 +1,255 @@
 import { browser } from 'wxt/browser';
 import { isRestrictedUrl } from '../../src/config';
-import { sendToTab, type ContentMsg, type PageState, type ProgressMsg, type Result } from '../../src/messages';
-import { getCustomThemes, hasAiKey } from '../../src/storage/prefs';
-import { PRESETS, type Theme } from '../../src/themes/presets';
+import { sendToTab, type ContentMsg, type PageState, type Result } from '../../src/messages';
+import { defaultPreferences, PreferencesSchema, ProfileSchema, PROFILE_MODES, PROFILES, type Preferences } from '../../src/personalization/preferences';
+import { getCustomThemes, getSitePrefs, hasAiKey } from '../../src/storage/prefs';
+import { KALVIUM_PRESETS, PRESETS, type Theme } from '../../src/themes/presets';
 import { WORLD_PRESETS } from '../../src/worlds/presets';
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-
-const CHIPS: { label: string; mode: 'restyle' | 'rebuild' }[] = [
-  { label: 'Dark editorial', mode: 'restyle' },
-  { label: 'Study mode with big headings', mode: 'restyle' },
-  { label: 'Calm sepia for long reading', mode: 'restyle' },
-  { label: 'High contrast, large text', mode: 'restyle' },
-  { label: 'Card layout with sidebar contents', mode: 'rebuild' },
-];
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const field = (id: string) => $<HTMLInputElement>(id);
+const chips = ['Make it easier to study', 'Remove distractions', 'Make it minimal', 'Improve readability'];
 
 let tabId = -1;
-let state: PageState | null = null;
 let busy = false;
+let draft = defaultPreferences('study');
 
 function send<T>(msg: ContentMsg): Promise<T> {
   return sendToTab<T>(tabId, msg);
 }
 
-function setStatus(text: string, kind: '' | 'error' | 'ok' = '') {
-  const el = $('ai-status');
-  el.textContent = text;
-  el.className = `status ${kind}`;
+function status(text: string, kind = '') {
+  $('status').textContent = text;
+  $('status').className = `status ${kind}`;
 }
 
 function unavailable(text: string) {
-  $('meta').textContent = '';
   $('main').hidden = true;
+  $('current').hidden = true;
   $('enabled').closest('label')!.hidden = true;
-  const n = $('unavailable');
-  n.textContent = text;
-  n.hidden = false;
+  $('unavailable').textContent = text;
+  $('unavailable').hidden = false;
 }
 
-const ADAPTER_NAMES: Record<string, string> = {
-  none: 'Colours only', generic: 'Generic', kalvium: 'Kalvium', leetcode: 'LeetCode', codeforces: 'Codeforces',
-};
-
-function renderMeta(s: PageState) {
-  const adapter = ADAPTER_NAMES[s.adapter] ?? s.adapter;
-  const parts = [`Adapter: ${adapter}`];
-  if (s.stats) {
-    parts.push(`${s.stats.roles.heading} headings`);
-    if (s.stats.smallText) parts.push(`${s.stats.smallText} tiny text`);
-  }
-  $('meta').textContent = parts.join(' · ');
+function preferencesFromControls(): Preferences | null {
+  const result = PreferencesSchema.safeParse({
+    ...draft,
+    theme: field('palette').value,
+    fontFamily: field('font').value,
+    fontSize: field('size').valueAsNumber,
+    lineHeight: field('spacing').valueAsNumber,
+    contentWidth: field('width').valueAsNumber,
+    paragraphSpacing: field('gap').valueAsNumber,
+    contrast: field('contrast').value,
+    hideDistractions: field('distractions').checked,
+    highlightImportantContent: field('highlight').checked,
+    reduceAnimations: field('animations').checked,
+  });
+  if (result.success) return result.data;
+  $('customize').setAttribute('open', '');
+  const invalid = $('customize').querySelector<HTMLInputElement>('input:invalid');
+  invalid?.reportValidity();
+  status('Check the customization values and try again.', 'error');
+  return null;
 }
 
-function themeButton(t: Theme, active: string | null): HTMLButtonElement {
-  const b = document.createElement('button');
-  b.className = 'theme';
-  b.setAttribute('aria-pressed', String(active === t.id));
-  b.title = t.name;
-  const sw = document.createElement('span');
-  sw.className = 'swatch';
-  sw.style.background = `linear-gradient(135deg, ${t.tokens.bg} 50%, ${t.tokens.accent} 50%)`;
+function setControls(p: Preferences) {
+  draft = p;
+  $('custom-mode').textContent = `Editing ${PROFILES[p.mode].title}`;
+  field('palette').value = p.theme;
+  field('font').value = p.fontFamily;
+  field('size').value = String(p.fontSize);
+  field('spacing').value = String(p.lineHeight);
+  field('width').value = String(p.contentWidth);
+  field('gap').value = String(p.paragraphSpacing);
+  field('contrast').value = p.contrast;
+  field('distractions').checked = p.hideDistractions;
+  field('highlight').checked = p.highlightImportantContent;
+  field('animations').checked = p.reduceAnimations;
+}
+
+function themeButton(theme: Theme, active: string | null) {
+  const button = document.createElement('button');
+  button.className = 'theme';
+  button.setAttribute('aria-pressed', String(theme.id === active));
+  button.title = theme.name;
+  const swatch = document.createElement('span');
+  swatch.className = 'swatch';
+  swatch.style.background = `linear-gradient(135deg, ${theme.tokens.bg} 50%, ${theme.tokens.accent} 50%)`;
   const name = document.createElement('span');
-  name.className = 'name';
-  name.textContent = t.name;
-  b.append(sw, name);
-  b.addEventListener('click', () => applyTheme(t.id));
-  return b;
-}
-
-async function renderThemes() {
-  const box = $('themes');
-  const custom = await getCustomThemes();
-  const active = state?.theme ?? null;
-  box.replaceChildren(...[...PRESETS, ...custom].map((t) => themeButton(t, active)));
-  const studio = document.createElement('button');
-  studio.className = 'theme add';
-  studio.textContent = '✎ Studio';
-  studio.title = 'Design your own theme live on this page';
-  studio.addEventListener('click', openStudio);
-  box.append(studio);
-}
-
-async function openStudio() {
-  const r = await send<Result>({ type: 'OPEN_STUDIO' });
-  if (r.ok) window.close(); // get out of the way so the page and studio are visible
-  else setStatus(r.error ?? 'Could not open the studio.', 'error');
-}
-
-function renderWorlds() {
-  const onCodeforces = state?.adapter === 'codeforces';
-  $('worlds').hidden = !onCodeforces;
-  if (!onCodeforces) return;
-  $('world-list').replaceChildren(...WORLD_PRESETS.map((t) => themeButton(t, state?.theme ?? null)));
-}
-
-function renderAi() {
-  $('save-theme').hidden = !state?.aiActive;
+  name.textContent = theme.name;
+  button.append(swatch, name);
+  button.addEventListener('click', () => void run({ type: 'APPLY_THEME', themeId: theme.id }, `${theme.name} applied.`));
+  return button;
 }
 
 async function refresh() {
-  state = await send<PageState>({ type: 'GET_STATE' });
+  const state = await send<PageState>({ type: 'GET_STATE' });
   if (state.excluded) return unavailable('REFORM stays off on assessment and exam pages.');
-  ($('enabled') as HTMLInputElement).checked = state.enabled;
-  renderMeta(state);
-  await renderThemes();
-  renderWorlds();
-  renderAi();
+  const [custom, site] = await Promise.all([getCustomThemes(), getSitePrefs(state.host)]);
+  $('host').textContent = state.host;
+  const presets = state.adapter === 'kalvium' ? [...KALVIUM_PRESETS, ...PRESETS] : PRESETS;
+  $('mode').textContent = !state.enabled ? 'Paused' : state.preferences ? PROFILES[state.preferences.mode].title
+    : [...presets, ...custom, ...WORLD_PRESETS].find((theme) => theme.id === state.theme)?.name
+      ?? (state.aiActive ? state.aiName || 'AI theme' : 'Original');
+  $('mode').hidden = false;
+  field('enabled').checked = state.enabled;
+  const selected = ProfileSchema.safeParse(site.selectedProfile);
+  const mode = selected.success ? selected.data : draft.mode;
+  const saved = PreferencesSchema.safeParse(site.profiles?.[mode]);
+  setControls(state.preferences ?? (saved.success && saved.data.mode === mode ? saved.data : defaultPreferences(mode)));
+  for (const button of $('profiles').querySelectorAll<HTMLButtonElement>('button')) {
+    button.setAttribute('aria-pressed', String(button.value === state.preferences?.mode));
+  }
+  $('themes').replaceChildren(...[...presets, ...custom].map((theme) => themeButton(theme, state.theme)));
+  const studio = document.createElement('button');
+  studio.className = 'theme';
+  studio.textContent = 'Theme Studio';
+  studio.addEventListener('click', () => void run({ type: 'OPEN_STUDIO' }, '', true));
+  $('themes').append(studio);
+  $('worlds').hidden = state.adapter !== 'codeforces';
+  if (state.adapter === 'codeforces') {
+    $('world-list').replaceChildren(...WORLD_PRESETS.map((theme) => themeButton(theme, state.theme)));
+  }
+  $('save-theme').hidden = !state.aiActive;
 }
 
-async function applyTheme(themeId: string) {
-  const r = await send<Result>({ type: 'APPLY_THEME', themeId });
-  if (!r.ok) setStatus(r.error ?? 'Could not apply theme.', 'error');
-  await refresh();
-}
-
-async function runAi(mode: 'restyle' | 'rebuild') {
+async function run(msg: ContentMsg, success: string, close = false) {
   if (busy) return;
-  const prompt = ($('prompt') as HTMLTextAreaElement).value.trim();
+  busy = true;
+  for (const el of document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('main button, #enabled')) el.disabled = true;
+  const generating = msg.type === 'PERSONALIZE' || msg.type === 'AI_REBUILD' || msg.type === 'AI_RESTYLE';
+  status(generating ? 'Applying your request…' : 'Updating page…');
+  try {
+    const result = await send<Result & { source?: 'ai' | 'local'; summary?: string }>(msg);
+    if (!result?.ok) {
+      throw new Error(result?.error ?? 'Could not update this page.');
+    }
+    if (close) return window.close();
+    status(result.source === 'local' ? 'Applied using local personalization.' : result.summary || success, 'ok');
+    await refresh();
+  } catch (error) {
+    const message = (error as Error).message;
+    const missingNotesHandler = msg.type === 'APPLY_THEME' && msg.themeId === 'kalvium-notes' &&
+      /receiving end|connection|message port|could not update this page/i.test(message);
+    status(missingNotesHandler
+      ? 'This tab could not reach the current REFORM build. Load the Firefox build from .output/firefox-mv2, then reopen the lesson.'
+      : message || 'Could not update this page.', 'error');
+  } finally {
+    busy = false;
+    for (const el of document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('main button, #enabled')) el.disabled = false;
+  }
+}
+
+function personalize() {
+  const prompt = $<HTMLTextAreaElement>('prompt').value.trim();
   if (!prompt) {
-    setStatus('Describe the look you want first.', 'error');
+    status('Describe your preferred experience first.', 'error');
     $('prompt').focus();
     return;
   }
-  busy = true;
-  ($('restyle') as HTMLButtonElement).disabled = true;
-  ($('rebuild') as HTMLButtonElement).disabled = true;
-  setStatus('Generating…');
-  try {
-    const r = await send<Result & { summary?: string }>({ type: mode === 'restyle' ? 'AI_RESTYLE' : 'AI_REBUILD', prompt });
-    if (r.ok) setStatus(mode === 'restyle' ? r.summary || 'Restyled.' : 'New layout open. Use “Back to original” to close it.', 'ok');
-    else setStatus(r.error ?? 'Something went wrong.', 'error');
-  } catch (e) {
-    setStatus((e as Error).message, 'error');
-  } finally {
-    busy = false;
-    ($('restyle') as HTMLButtonElement).disabled = false;
-    ($('rebuild') as HTMLButtonElement).disabled = false;
-    await refresh();
-  }
+  const current = preferencesFromControls();
+  if (current) void run({ type: 'PERSONALIZE', prompt, current }, 'AI preferences applied.');
+}
+
+function confirmOutline(onConfirm: () => void) {
+  const dialog = $<HTMLDialogElement>('outline-confirm');
+  dialog.returnValue = '';
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'send') onConfirm();
+  }, { once: true });
+  dialog.showModal();
 }
 
 function wire() {
-  $('enabled').addEventListener('change', async (e) => {
-    await send<Result>({ type: 'SET_ENABLED', enabled: (e.target as HTMLInputElement).checked });
-    await refresh();
-  });
-  $('restore').addEventListener('click', async () => {
-    const r = await send<Result>({ type: 'RESTORE' });
-    setStatus(r.ok ? `Original restored in ${Math.round(r.ms ?? 0)} ms.` : (r.error ?? ''), r.ok ? 'ok' : 'error');
-    await refresh();
-  });
-  $('restyle').addEventListener('click', () => runAi('restyle'));
-  $('rebuild').addEventListener('click', () => runAi('rebuild'));
-  $('open-settings').addEventListener('click', () => browser.runtime.openOptionsPage());
-  $('footer-settings').addEventListener('click', () => browser.runtime.openOptionsPage());
-  $('save-theme').addEventListener('click', async () => {
-    const r = await send<Result>({ type: 'SAVE_AI_THEME' });
-    setStatus(r.ok ? 'Saved to your themes.' : (r.error ?? ''), r.ok ? 'ok' : 'error');
-    await refresh();
-  });
-  const chips = $('chips');
-  for (const c of CHIPS) {
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.textContent = c.label;
-    b.title = c.mode === 'rebuild' ? 'Rebuild layout' : 'Restyle';
-    b.addEventListener('click', () => {
-      ($('prompt') as HTMLTextAreaElement).value = c.label;
-      void runAi(c.mode);
-    });
-    chips.append(b);
+  for (const mode of PROFILE_MODES) {
+    const profile = PROFILES[mode];
+    const button = document.createElement('button');
+    button.className = `profile ${mode}`;
+    button.value = mode;
+    button.title = `${profile.name} profile`;
+    const icon = document.createElement('span');
+    icon.className = `profile-icon ${profile.icon}`;
+    icon.setAttribute('aria-hidden', 'true');
+    const title = document.createElement('strong');
+    title.textContent = profile.title;
+    const desc = document.createElement('span');
+    desc.textContent = profile.description;
+    button.append(icon, title, desc);
+    button.addEventListener('click', () => void run({ type: 'SELECT_PROFILE', mode }, `${profile.title} applied.`));
+    $('profiles').append(button);
   }
-  browser.runtime.onMessage.addListener((msg: unknown) => {
-    const m = msg as ProgressMsg;
-    if (m.type === 'AI_PROGRESS' && busy) setStatus(`Generating… ${m.chars.toLocaleString()} chars`);
-    return undefined;
+  for (const example of chips) {
+    const button = document.createElement('button');
+    button.className = 'chip';
+    button.textContent = example;
+    button.addEventListener('click', () => {
+      $<HTMLTextAreaElement>('prompt').value = example;
+      $('prompt').focus();
+    });
+    $('chips').append(button);
+  }
+  $('personalize').addEventListener('click', personalize);
+  $('prompt').addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      personalize();
+    }
   });
+  $('enabled').addEventListener('change', () => void run(
+    { type: 'SET_ENABLED', enabled: field('enabled').checked },
+    field('enabled').checked ? 'REFORM enabled.' : 'REFORM paused.',
+  ));
+  $('restore').addEventListener('click', () => void run({ type: 'RESTORE' }, 'Original appearance restored.'));
+  $('reset').addEventListener('click', () => void run({ type: 'RESET_PROFILE', mode: draft.mode }, 'Profile reset to defaults.'));
+  for (const id of ['apply', 'save']) {
+    $(id).addEventListener('click', () => {
+      const preferences = preferencesFromControls();
+      if (preferences) void run(
+        { type: 'APPLY_PREFERENCES', preferences, save: id === 'save' },
+        id === 'save' ? 'Preferences saved for this site.' : 'Customizations applied.',
+      );
+    });
+  }
+  for (const mode of ['restyle', 'rebuild'] as const) {
+    $(mode).addEventListener('click', () => {
+      const prompt = $<HTMLTextAreaElement>('legacy-prompt').value.trim();
+      if (!prompt) {
+        status('Describe the layout you want first.', 'error');
+        $('legacy-prompt').focus();
+        return;
+      }
+      confirmOutline(() => {
+        void run(
+          { type: mode === 'restyle' ? 'AI_RESTYLE' : 'AI_REBUILD', prompt },
+          mode === 'restyle' ? 'Restyled.' : 'New layout opened.',
+          mode === 'rebuild',
+        );
+      });
+    });
+  }
+  $('save-theme').addEventListener('click', () => void run({ type: 'SAVE_AI_THEME' }, 'Saved to your themes.'));
 }
 
 async function main() {
-  const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) return unavailable("REFORM can't run on this page.");
-  tabId = tab.id;
-  if (tab.url && isRestrictedUrl(new URL(tab.url))) return unavailable("REFORM can't run on this page.");
-  wire();
+  $('settings').addEventListener('click', () => void browser.runtime.openOptionsPage());
   try {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id || (tab.url && isRestrictedUrl(new URL(tab.url)))) {
+      return unavailable('REFORM can’t run on this page.');
+    }
+    tabId = tab.id;
+    wire();
+    const ai = await hasAiKey();
+    $('ai-note').textContent = ai
+      ? 'AI receives your request and reading preferences only.'
+      : 'Local personalization is on. Connect an AI provider in Settings.';
+    $('legacy-ai').hidden = !ai;
     await refresh();
+    $('main').hidden = !$('unavailable').hidden;
   } catch {
-    return unavailable("REFORM can't run on this page. (If you just installed REFORM, reload the tab.)");
+    unavailable('REFORM can’t reach this page. Reload a website tab and try again.');
   }
-  $('main').hidden = false;
-  const keyed = await hasAiKey();
-  $('ai-nokey').hidden = keyed;
-  $('ai-body').hidden = !keyed;
 }
 
 void main();
