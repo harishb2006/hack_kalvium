@@ -1,9 +1,15 @@
 import { browser } from 'wxt/browser';
+import type { Preferences, Profile } from '../personalization/preferences';
 import { DEFAULT_AI, LIMITS } from '../config';
 import { getPreset, safeThemeId, type Theme } from '../themes/presets';
 import { getWorldPreset } from '../worlds/presets';
 
-export type SitePrefs = { enabled: boolean; themeId: string | null };
+export type SitePrefs = {
+  enabled: boolean;
+  themeId: string | null;
+  selectedProfile?: Profile;
+  profiles?: Partial<Record<Profile, Preferences>>;
+};
 export type AiSettings = { baseUrl: string; apiKey: string; model: string };
 type CacheEntry = { text: string; createdAt: number };
 

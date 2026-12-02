@@ -39,6 +39,16 @@ describe('extractor', () => {
     expect(input).toBeTruthy();
   });
 
+  it('keeps form defaults and link destinations out of the provider outline', () => {
+    setPage(`<main><p>Comment <textarea>PRIVATE_DEFAULT</textarea>
+      <span contenteditable>PRIVATE_EDITOR</span></p>
+      <button>Search</button><input type="submit" value="PRIVATE_SUBMIT">
+      <a href="/sign-in?token=PRIVATE_TOKEN">Sign in</a></main>`);
+    const outline = extractOutline(document.querySelector('main')!);
+    expect(outline.json).not.toContain('PRIVATE_');
+    expect(outline.nodes).toContainEqual(expect.objectContaining({ type: 'link', text: 'Sign in' }));
+  });
+
   it('labels radio buttons from their <label>', () => {
     const outline = extractOutline(findGenericRoot(document)!);
     const radios = outline.nodes.filter((n) => n.type === 'input').map((n) => ('text' in n ? n.text : ''));

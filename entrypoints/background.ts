@@ -3,7 +3,9 @@ import { defineBackground } from 'wxt/utils/define-background';
 import { streamChat } from '../src/ai/client';
 import { buildUserMessage, systemPrompt } from '../src/ai/prompts';
 import type { AiReply, BackgroundMsg, ProgressMsg } from '../src/messages';
-import { getAiSettings } from '../src/storage/prefs';
+import { INTENT_SYSTEM, parseIntent } from '../src/personalization/intent';
+import { PreferencesSchema } from '../src/personalization/preferences';
+import { cacheKey, getAiSettings, getCached, setCached } from '../src/storage/prefs';
 
 /** Throttled progress updates to the popup (runtime) and the requesting tab. */
 function progressSender(tabId?: number) {
@@ -30,6 +32,27 @@ async function handle(msg: BackgroundMsg, tabId?: number): Promise<AiReply> {
       });
       return { ok: true, text: text.trim() };
     }
+    if (msg.type === 'AI_INTENT') {
+      const prompt = typeof msg.prompt === 'string' ? msg.prompt.trim().slice(0, 500) : '';
+      if (!prompt) return { ok: false, error: 'Describe your preferred experience first.' };
+      const current = PreferencesSchema.parse(msg.current);
+      const content = JSON.stringify({ request: prompt, current });
+      const key = cacheKey(`${settings.baseUrl}/${settings.model}`, 'intent-v1', content);
+      const cached = await getCached(key);
+      if (cached) return { ok: true, text: cached };
+      const text = await streamChat({
+        settings,
+        maxTokens: 500,
+        timeoutMs: 12_000,
+        messages: [
+          { role: 'system', content: INTENT_SYSTEM },
+          { role: 'user', content },
+        ],
+      });
+      const validated = JSON.stringify(parseIntent(text));
+      await setCached(key, validated);
+      return { ok: true, text: validated };
+    }
     const progress = progressSender(tabId);
     const text = await streamChat({
       settings,
@@ -49,7 +72,7 @@ async function handle(msg: BackgroundMsg, tabId?: number): Promise<AiReply> {
 export default defineBackground(() => {
   browser.runtime.onMessage.addListener((msg: unknown, sender) => {
     const m = msg as BackgroundMsg;
-    if (m.type !== 'AI_REQUEST' && m.type !== 'AI_TEST') return undefined;
+    if (m?.type !== 'AI_REQUEST' && m?.type !== 'AI_INTENT' && m?.type !== 'AI_TEST') return undefined;
     return handle(m, sender.tab?.id);
   });
 });

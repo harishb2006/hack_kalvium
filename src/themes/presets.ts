@@ -1,3 +1,5 @@
+import type { Preferences } from '../personalization/preferences';
+
 export type Tokens = {
   bg: string;
   surface: string;
@@ -23,6 +25,7 @@ export type Theme = {
   base?: string;
   tokens: Tokens;
   focus?: boolean;
+  preferences?: Preferences;
   /** A Codeforces "world": extra CSS + REFORM UI (editor, HUD, 3D scene). See src/worlds. */
   world?: WorldId;
   /** Must already be scoped (via scoper.ts) before it reaches a Theme. */
@@ -71,14 +74,36 @@ export const PRESETS: Theme[] = [
   },
 ];
 
+const KALVIUM_PAPER: Theme = {
+  id: 'kalvium-paper',
+  name: 'Paper',
+  tokens: {
+    ...minimal,
+    bg: '#f5f2e9', surface: '#fffcf5', text: '#25312e', muted: '#475b53', accent: '#176258',
+    border: '#c9d1c2', codeBg: '#e9eee3', size: '18px', line: 1.75, width: '78ch',
+  },
+};
+
+const KALVIUM_NOTES: Theme = {
+  id: 'kalvium-notes',
+  name: 'Notion Style',
+  tokens: {
+    ...minimal,
+    bg: '#fcfbf8', surface: '#fcfbf8', text: '#292d30', muted: '#536067', accent: '#235b6b',
+    border: '#d6d9d8', codeBg: '#fcfbf8', size: '17px', line: 1.7, width: '76ch',
+  },
+};
+
+export const KALVIUM_PRESETS = [KALVIUM_PAPER, KALVIUM_NOTES];
+
 export const PRESET_IDS = PRESETS.map((t) => t.id);
 
 export function getPreset(id: string): Theme | undefined {
-  return PRESETS.find((t) => t.id === id);
+  return PRESETS.find((t) => t.id === id) ?? KALVIUM_PRESETS.find((t) => t.id === id);
 }
 
 export function isPreset(id: string): boolean {
-  return PRESET_IDS.includes(id);
+  return !!getPreset(id);
 }
 
 /** A theme's extraCss is scoped to its own id; re-point it when the theme is saved under a new id. */

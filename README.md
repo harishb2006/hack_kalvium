@@ -1,13 +1,21 @@
 # REFORM
 
-> Better interfaces. Same websites.
+> One Web. Your Experience.
 
-REFORM is a Firefox extension that restyles the website you're on, without touching how it works.
+REFORM personalizes existing webpages for students, researchers, and readers who prefer a quieter interface. Pick a profile or describe how you want the page to feel. REFORM styles the original DOM and lets you restore the site in one click.
+
+- **Study** gives Student profiles warm paper, textbook typography, and highlights existing definitions and emphasized text.
+- **Focus** gives Minimalist profiles a narrow, low-colour reading column and hides confidently identified distractions.
+- **Research** gives Researcher profiles a wider column, clear sections, and emphasized citations.
+- **Personalize page** turns a plain-English request into validated preferences. The same control works locally when an AI connection is missing or fails.
+- **Customize experience** adjusts font, size, spacing, reading width, theme, contrast, highlights, and motion. **Save preferences** keeps settings per profile and site. **Restore original** removes the current transformation, and **Reset profile** clears saved overrides for the selected profile.
+
+Other tools are available under **Themes & tools**.
 
 - **Preset themes**: Minimal, Dark, Focus (reading column + table of contents), Big text, Sepia.
   Instant, offline, remembered per site.
 - **AI Restyle**: describe a look ("dark with orange accent and serif font") and the AI returns
-  design tokens and a little scoped CSS, applied live.
+  design tokens and a little scoped CSS, applied live after you confirm sending a page outline.
 - **AI Rebuild**: the AI designs a new layout for the page's content, shown in an overlay.
   Buttons and quiz answers in the overlay still work: clicks are forwarded to the real page.
 - **Theme Studio**: design your own theme live on any page (colours with a contrast check,
@@ -31,30 +39,51 @@ It never activates on assessment or exam pages.
 
 ## Install
 
-### Signed build (recommended)
+### Chrome (unpacked)
+
+1. From this repository, run `npm ci` and `npm run build:chrome`.
+2. Open `chrome://extensions`, enable **Developer mode**, click **Load unpacked**, and select `.output/chrome-mv3`.
+3. Pin **REFORM** in the Extensions menu and open a website. Reload tabs that were already open.
+
+### Firefox (signed)
 1. Download `reform-0.1.0.xpi` from the GitHub Release.
 2. Open it in Firefox (drag it onto a Firefox window) and click **Add**.
 
-### Unsigned build (for testing)
-1. Download `reform-0.1.0-firefox.zip` from the Release and unzip it.
+### Firefox (temporary for testing)
+1. Run `npm ci` and `npm run build`, or download and unzip the Firefox release package.
 2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…**, and pick
-   `manifest.json` from the unzipped folder. (Temporary add-ons are removed when Firefox closes.)
+   `manifest.json` from `.output/firefox-mv2` or the unzipped folder. (Temporary add-ons are removed when Firefox closes.)
 
 Requires Firefox 140 or later.
 
 ### Set up AI (optional)
-Open REFORM → **+ custom…** (or `about:addons` → REFORM → Preferences). Pick a provider
+Open the popup → **Settings & AI provider**. Pick a provider
 (any OpenAI-compatible Chat Completions endpoint: OpenAI, Anthropic, OpenRouter, Groq, local
-Ollama), paste your API key, then click **Test connection**. Firefox asks once for permission
-to contact that provider.
+Ollama), enter its base URL, model, and API key, then save and click **Test connection**. The browser asks for permission to contact that provider. No environment variables or REFORM account are required. Profiles and local personalization work without configuration.
+
+## Demo
+
+### Kalvium Livebooks
+
+1. Sign in to Kalvium and open the [shared Livebooks lesson](https://app.kalvium.community/livebooks/2493/68c0ea48-9305-4e48-ae07-7490c97c79b2/lessons).
+2. Once the lesson text is visible, reload the tab after updating REFORM in the browser’s extension manager.
+3. Open REFORM and select **Study** for a warm, serif reading style. Switch to **Focus** and **Research** to compare typography and emphasis. Click **Restore original** to return to Kalvium’s presentation.
+
+### Public test pages
+
+1. Open Wikipedia’s [Big O notation article](https://en.wikipedia.org/wiki/Big_O_notation). Scroll to a section with definitions and citations.
+2. Open REFORM and enter “I’m a student. Turn this into a clean academic study interface. Make the text comfortable to read, remove unnecessary distractions, and emphasize important concepts.” Click **Personalize page**.
+3. Show the warm reading column, typography, and original page controls. Show **AI preferences applied** with a configured provider or **Applied using local personalization** during an offline run.
+4. Click **Research** and point out the wider column, section separators, and citations. Click **Focus** for a narrower, neutral layout.
+5. In **Customize experience**, adjust **Text size**, then click **Save preferences**. Reload the website to show persistence. Click **Restore original** to finish.
+6. Repeat a profile switch and restore on [MDN’s CSS cascade guide](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Cascade/Introduction) and [Nielsen Norman Group’s article on reading patterns](https://www.nngroup.com/articles/how-users-read-on-the-web/).
 
 ## Privacy
 
-- Themes run entirely on your device. Nothing is sent anywhere.
-- When you click **Restyle** or **Rebuild**, REFORM sends a compact outline of the current page
-  (headings, short text snippets, button and field *labels*, link URLs; never the values typed
-  into forms) to the AI provider you configured, using your own API key.
-- Your key is stored in Firefox's extension storage on this device and is only sent to that provider.
+- Profiles, styling, and local personalization run on your device.
+- **Personalize page** sends your request and reading preferences to your configured provider. The AI returns bounded JSON fields. REFORM validates them and applies its own CSS.
+- **Restyle** and **Rebuild** ask for confirmation before sending a compact page outline with headings, short text snippets, and labels. Form values and link destinations stay on the page.
+- Your key is stored in local extension storage and is only sent to the configured provider.
 - AI results are cached on your device for 24 hours.
 - Codeforces worlds use only what's on the page (no extra requests). Editor drafts stay on
   this device; your code goes to Codeforces only when you click Submit twice to confirm.
@@ -68,6 +97,7 @@ npm run dev:firefox     # opens Firefox with the extension and hot reload
 npm test                # unit tests (Vitest)
 npm run compile         # type-check
 npm run build           # production build → .output/firefox-mv2
+npm run build:chrome    # production build → .output/chrome-mv3
 npm run zip             # release zip + source zip → .output/
 ```
 
@@ -78,7 +108,7 @@ Project rules and layout: [`CLAUDE.md`](CLAUDE.md). Full plan: [`PLAN.md`](PLAN.
 Site results: [`docs/compatibility.md`](docs/compatibility.md).
 
 ### Build from source (for AMO reviewers)
-Requirements: Node.js 20+ and npm. From the source zip:
+Use Node.js 22.22.2 or later on the Node 22 LTS line, with npm. From the source zip:
 ```bash
 npm ci
 npm run build      # output in .output/firefox-mv2, identical to the submitted package

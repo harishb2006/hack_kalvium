@@ -1,4 +1,5 @@
 import { browser } from 'wxt/browser';
+import type { Preferences, Profile } from './personalization/preferences';
 
 export type Role = 'content' | 'frame' | 'heading' | 'code' | 'table' | 'nav' | 'aside' | 'callout' | 'interactive';
 export const ROLES: Role[] = ['content', 'frame', 'heading', 'code', 'table', 'nav', 'aside', 'callout', 'interactive'];
@@ -20,6 +21,7 @@ export type PageState = {
   overlayOpen: boolean;
   studioOpen: boolean;
   stats: PageStats | null;
+  preferences: Preferences | null;
 };
 
 export type AiMode = 'restyle' | 'rebuild';
@@ -29,6 +31,10 @@ export type Result = { ok: boolean; ms?: number; error?: string };
 export type ContentMsg =
   | { type: 'GET_STATE' }
   | { type: 'APPLY_THEME'; themeId: string }
+  | { type: 'SELECT_PROFILE'; mode: Profile }
+  | { type: 'APPLY_PREFERENCES'; preferences: Preferences; save?: boolean }
+  | { type: 'RESET_PROFILE'; mode: Profile }
+  | { type: 'PERSONALIZE'; prompt: string; current: Preferences }
   | { type: 'RESTORE' }
   | { type: 'SET_ENABLED'; enabled: boolean }
   | { type: 'AI_RESTYLE'; prompt: string }
@@ -39,6 +45,7 @@ export type ContentMsg =
 /** content/options → background */
 export type BackgroundMsg =
   | { type: 'AI_REQUEST'; mode: AiMode; prompt: string; outline: string }
+  | { type: 'AI_INTENT'; prompt: string; current: Preferences }
   | { type: 'AI_TEST' };
 
 /** background → popup/content */
@@ -46,8 +53,16 @@ export type ProgressMsg = { type: 'AI_PROGRESS'; chars: number };
 
 export type AiReply = { ok: boolean; text?: string; error?: string };
 
+export type CurrentThemeRequest = {
+  reformThemeRequest: Extract<ContentMsg, { type: 'APPLY_THEME' }>;
+};
+
 export async function sendToTab<T>(tabId: number, msg: ContentMsg): Promise<T> {
-  return (await browser.tabs.sendMessage(tabId, msg)) as T;
+  // Older listeners ignore messages without a top-level type.
+  const message: ContentMsg | CurrentThemeRequest = msg.type === 'APPLY_THEME' && msg.themeId === 'kalvium-notes'
+    ? { reformThemeRequest: msg }
+    : msg;
+  return (await browser.tabs.sendMessage(tabId, message, { frameId: 0 })) as T;
 }
 
 export async function sendToBackground<T>(msg: BackgroundMsg): Promise<T> {

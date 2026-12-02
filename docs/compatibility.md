@@ -42,3 +42,22 @@ AI Restyle/Rebuild on these sites still needs a manual pass with a real API key.
   `<style>` element. Wikipedia, MDN and GitHub all allow inline styles. If a site turns up
   that blocks it, the fallback is `tabs.insertCSS` from the background.
 - **Fixed-colour widgets** (e.g. white dropdown panels) keep their own colours in Dark.
+
+## Reading profiles · 2026-12-02
+
+The unpacked Chrome MV3 build loaded in Chrome 154. Each of the three profiles was applied
+and the page restored on the following live sites.
+
+| Site | Page type | Reading area |
+| --- | --- | --- |
+| Wikipedia · Big O notation | Encyclopedia | Article body inside the Wiki layout |
+| MDN · Introduction to the CSS cascade | Documentation | Main reference prose |
+| Nielsen Norman Group · How Users Read on the Web | Editorial article | Article body |
+
+A browser fixture verified protected links and forms, conservative distraction hiding, updated
+distraction classification when a control was added, per-site persistence after a reload, and
+clean restoration. An OpenAI-compatible localhost fixture verified successful personalization,
+the prompt-only request, and local fallback after the provider returned unsupported fields.
+
+Firefox 158 also loaded the temporary MV2 package and applied and restored all three
+profiles on the local reading fixture.

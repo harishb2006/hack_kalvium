@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { kalviumAdapter } from '../src/adapters/kalvium';
 import { STYLE_ID, THEME_ATTR, applyTheme, buildCss } from '../src/engine/apply';
 import { markEl } from '../src/engine/marker';
 import { restoreAll } from '../src/engine/restore';
@@ -14,8 +15,20 @@ function unscopedSelectors(css: string): string[] {
   for (const m of noComments.matchAll(/([^{}]+)\{/g)) {
     const prelude = (m[1] ?? '').trim();
     if (!prelude || prelude.startsWith('@')) continue;
-    for (const sel of prelude.split(/,(?![^(]*\))/)) {
-      if (!sel.trim().startsWith('html[data-reform-theme')) bad.push(sel.trim());
+    let depth = 0;
+    let start = 0;
+    const selectors = [];
+    for (const token of prelude.matchAll(/[(),]/g)) {
+      if (token[0] === '(') depth++;
+      else if (token[0] === ')') depth--;
+      else if (depth === 0) {
+        selectors.push(prelude.slice(start, token.index));
+        start = token.index + 1;
+      }
+    }
+    selectors.push(prelude.slice(start));
+    for (const selector of selectors) {
+      if (!selector.trim().startsWith('html[data-reform-theme')) bad.push(selector.trim());
     }
   }
   return bad;
@@ -45,6 +58,19 @@ describe('presets', () => {
     for (const rule of rules) {
       const [sel, body = ''] = rule.split('{');
       if (sel?.includes('interactive')) expect(body).not.toMatch(/\b(display|position)\s*:/);
+    }
+  });
+
+  it('scopes Kalvium reading controls without applying the structural theme', () => {
+    for (const preset of PRESETS) {
+      const css = buildCss({ ...preset, extraCss: 'article { display: none }' }, kalviumAdapter);
+      expect(unscopedSelectors(css)).toEqual([]);
+      expect(css).toContain(':focus-visible');
+      expect(css).toContain('[data-reform-role="content"]');
+      expect(css).toContain('font-size: var(--r-size)');
+      expect(css).toContain('max-inline-size: min(100%, var(--r-width))');
+      if (preset.id !== 'dark') expect(css).not.toMatch(/\b(?:iframe|h1|h2|h3)\b|text-decoration/);
+      expect(css).not.toMatch(/(?:^|[;{])\s*(?:display|position|(?:min-|max-)?width|margin[\w-]*)\s*:/);
     }
   });
 
