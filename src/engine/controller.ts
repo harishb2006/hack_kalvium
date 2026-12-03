@@ -5,15 +5,17 @@ import { markFrame } from '../adapters/generic';
 import type { Adapter } from '../adapters/types';
 import { extractOutline } from '../ai/extractor';
 import { Overlay } from '../ai/overlay';
+import { getArticleSource, parseReaderArticle } from '../ai/reader';
+import { ArticleView } from './article-view';
 import { parseRebuild, restyleToTheme } from '../ai/schema';
 import { LIMITS, isExcludedUrl } from '../config';
 import { sendToBackground, type AiMode, type AiReply, type ContentMsg, type PageState, type Result } from '../messages';
 import { parseIntent } from '../personalization/intent';
 import { defaultPreferences, experienceTheme, interpretLocally, PreferencesSchema, ProfileSchema, type Preferences } from '../personalization/preferences';
 import {
-  cacheKey, getCached, getSitePrefs, resolveTheme, saveCustomTheme, setCached, setSitePrefs,
+  cacheKey, getCached, getSavedArticle, getSitePrefs, hash, resolveTheme, saveArticle, saveCustomTheme, setCached, setSitePrefs,
 } from '../storage/prefs';
-import { getPreset, isPreset, rescopeExtraCss, safeThemeId, type Theme } from '../themes/presets';
+import { getPreset, MINIMAL_READER, isPreset, rescopeExtraCss, safeThemeId, type Theme } from '../themes/presets';
 import { Studio } from './studio';
 import { WorldRuntime } from '../worlds/runtime';
 import { analyze } from './analyzer';
@@ -41,6 +43,7 @@ export class Controller {
   private url: URL;
   private revision = 0;
   private savedThemeRequest = 0;
+  private readonly articleView = new ArticleView();
   private embeddedDocument: Document | null = null;
   private readonly kalviumShadows = new KalviumShadowStyles();
   private readonly onEmbeddedLoad = (event: Event) => {
@@ -131,6 +134,7 @@ export class Controller {
   setTheme(theme: Theme): number {
     const t0 = performance.now();
     this.revision++;
+    this.articleView.close();
     this.theme = theme;
     applyTheme(this.doc, theme, this.adapter);
     this.whenReady(() => {
@@ -190,6 +194,7 @@ export class Controller {
   teardown(): void {
     this.revision++;
     this.observer.stop();
+    this.articleView.close();
     this.doc.removeEventListener('load', this.onEmbeddedLoad, true);
     this.clearEmbedded();
     this.toc.destroy();
@@ -207,6 +212,7 @@ export class Controller {
     const next = new URL(href);
     if (next.href === this.url.href) return;
     this.revision++;
+    this.articleView.close();
     this.url = next;
     const wasExcluded = this.excluded;
     this.excluded = isExcludedUrl(next);
@@ -245,6 +251,9 @@ export class Controller {
   async applyThemeById(id: string): Promise<Result> {
     const theme = id === 'ai' ? this.aiTheme : await resolveTheme(id);
     if (!theme) return { ok: false, error: `Unknown theme "${id}".` };
+    if (id === MINIMAL_READER.id && !this.hasReadingArea()) {
+      return { ok: false, error: 'REFORM couldn’t find readable article or lesson content on this page.' };
+    }
     this.closeOverlay();
     const ms = this.setTheme(theme);
     this.enabled = true;
@@ -343,6 +352,69 @@ export class Controller {
   private contentScope(): Element {
     this.ensureMarked();
     return this.root?.ownerDocument === this.doc ? this.root : this.doc.body;
+  }
+
+  private async openArticle(generate: boolean, full: boolean): Promise<Result & { summary?: string }> {
+    const root = this.root?.isConnected ? this.root : this.adapter.findContentRoot(this.doc, this.url) ??
+      (full && this.adapter.id === 'generic' ? this.doc.querySelector('article, main, [role="main"]') : null);
+    if (!root) return { ok: false, error: 'REFORM couldn’t find an article or lesson on this page.' };
+
+    const lessonRoots: Element[] = [];
+    if (this.adapter.id === 'kalvium' && isKalviumLessonPath(this.url)) {
+      for (const host of root.ownerDocument.querySelectorAll('.mdx-content, .mdx-content *')) {
+        if (host.closest('[hidden], [aria-hidden="true"]') || host.checkVisibility?.({ visibilityProperty: true }) === false) continue;
+        const lesson = host.shadowRoot?.querySelector('.prose');
+        if (lesson) lessonRoots.push(lesson);
+      }
+    }
+    const articleRoot = root.closest('article, [role="article"]');
+    const readingRoot = articleRoot ?? (full && this.adapter.id === 'generic'
+      ? root.closest('main, [role="main"]') ?? root : root);
+    const roots = lessonRoots.length ? lessonRoots : [readingRoot];
+    if (full) {
+      const viewer = root.closest('div[class~="fixed"][class~="inset-0"]') ?? root.ownerDocument;
+      const units = this.adapter.id === 'kalvium' && isKalviumLessonPath(this.url)
+        ? Array.from(viewer.querySelectorAll('[id^="lesson-"]:has(.mdx-content)')).filter((unit) =>
+          !unit.parentElement?.closest('[id^="lesson-"]:has(.mdx-content)'))
+        : [];
+      this.revision++;
+      return this.articleView.showFull(this.doc, units.length ? units : roots)
+        ? { ok: true }
+        : { ok: false, error: 'There isn’t readable text on this page.' };
+    }
+    const { text, figures, tooLong } = getArticleSource(roots);
+    if (tooLong) return { ok: false, error: 'This page exceeds the 120,000-character Article View limit.' };
+    if (text.length < 120) return { ok: false, error: 'There isn’t enough readable text to create an article.' };
+
+    const revision = ++this.revision;
+    const page = this.url.href;
+    const key = `${hash(page)}:${text.length}:${hash(text)}`;
+    try {
+      const saved = await getSavedArticle(key);
+      if (revision !== this.revision || !root.isConnected) {
+        return { ok: false, error: 'The page changed. Open Article View again.' };
+      }
+      if (saved) {
+        this.articleView.show(this.doc, parseReaderArticle(saved), figures);
+        return { ok: true };
+      }
+      if (!generate) return { ok: false, needsConsent: true };
+      const reply = await this.ai('reader-article', '', text);
+      if (!reply.ok || !reply.text) throw new Error(reply.error ?? 'The AI request failed.');
+      const article = parseReaderArticle(reply.text);
+      if (revision !== this.revision || !root.isConnected) {
+        return { ok: false, error: 'The page changed while the article was being generated.' };
+      }
+      this.articleView.show(this.doc, article, figures);
+      try {
+        await saveArticle(key, JSON.stringify(article));
+      } catch {
+        return { ok: true, summary: 'Article opened. Browser storage could not save it.' };
+      }
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: (error as Error).message };
+    }
   }
 
   async aiRestyle(prompt: string, skipCache = false): Promise<Result & { summary?: string }> {
@@ -453,6 +525,8 @@ export class Controller {
       case 'RESTORE': return this.restore();
       case 'SET_ENABLED': return this.setEnabled(msg.enabled);
       case 'AI_RESTYLE': return this.aiRestyle(msg.prompt);
+      case 'OPEN_FULL_ARTICLE': return this.openArticle(false, true);
+      case 'OPEN_ARTICLE': return this.openArticle(msg.generate === true, false);
       case 'AI_REBUILD': return this.aiRebuild(msg.prompt);
       case 'SAVE_AI_THEME': return this.saveAiTheme();
       case 'OPEN_STUDIO': return this.openStudio();

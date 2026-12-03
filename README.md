@@ -8,6 +8,7 @@ REFORM personalizes existing webpages for students, researchers, and readers who
 - **Focus** gives Minimalist profiles a narrow, low-colour reading column and hides confidently identified distractions.
 - **Research** gives Researcher profiles a wider column, clear sections, and emphasized citations.
 - **Personalize page** turns a plain-English request into validated preferences. The same control works locally when an AI connection is missing or fails.
+- **Article View** opens the full reading text in a standalone layout by default. Choose **Shorten with AI** for a rewrite with sections and referenced figures. REFORM asks before sending text to your provider and saves the rewrite locally for that page and source text. **Minimal Reader** styles the original page locally.
 - **Customize experience** adjusts font, size, spacing, reading width, theme, contrast, highlights, and motion. **Save preferences** keeps settings per profile and site. **Restore original** removes the current transformation, and **Reset profile** clears saved overrides for the selected profile.
 
 Other tools are available under **Themes & tools**.
@@ -58,8 +59,16 @@ Requires Firefox 140 or later.
 
 ### Set up AI (optional)
 Open the popup → **Settings & AI provider**. Pick a provider
-(any OpenAI-compatible Chat Completions endpoint: OpenAI, Anthropic, OpenRouter, Groq, local
+(any OpenAI-compatible Chat Completions endpoint: Google Gemini, OpenAI, Anthropic, OpenRouter, Groq, local
 Ollama), enter its base URL, model, and API key, then save and click **Test connection**. The browser asks for permission to contact that provider. No environment variables or REFORM account are required. Profiles and local personalization work without configuration.
+
+### Gemini Free Tier
+
+Create an API key in [Google AI Studio](https://aistudio.google.com/apikey) for a Free Tier Gemini API project. In REFORM, select **Settings & AI provider → Google Gemini (Free Tier)**, paste the key, and select **Test connection**. The preset uses `gemini-3.1-flash-lite` at `https://generativelanguage.googleapis.com/v1beta/openai`. Google controls [pricing and limits](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.1-flash-lite) through the project. Reopening a saved Article View uses local storage and consumes no Gemini requests.
+
+### Generate and reopen an article
+
+Open a supported reading page and choose **Full Article View** in the REFORM popup for a local view of the original reading content. To generate a shorter rewrite, configure a provider, choose **Shorten with AI**, and confirm sending the reading text. The result opens in a separate article layout over the page. **Back to original** returns to the site and its controls. Choose **Article View** again to reopen the locally saved version for the same URL and source text. If the source changes, REFORM asks again before creating a new version. Pages exceeding 120,000 characters of extracted content are reported as too long.
 
 ## Demo
 

@@ -169,6 +169,7 @@ ${root} a[href]${text} {
 export const kalviumReadingStyles = new Map([
   ['kalvium-paper', kalviumPaperCss],
   ['kalvium-notes', kalviumNotesCss],
+  ['minimal-reader', kalviumNotesCss],
 ]);
 
 function kalviumNotesCss(root: string): string {

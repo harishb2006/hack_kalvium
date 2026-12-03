@@ -21,7 +21,7 @@ export const squash = (s: string | null | undefined, max: number = LIMITS.nodeTe
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 };
 
-function isHidden(el: Element): boolean {
+export function isHidden(el: Element): boolean {
   if (el.hasAttribute('hidden') || el.getAttribute('aria-hidden') === 'true') return true;
   if (el.tagName === 'INPUT' && el.getAttribute('type') === 'hidden') return true;
   const view = el.ownerDocument.defaultView;
@@ -29,7 +29,7 @@ function isHidden(el: Element): boolean {
   return style?.display === 'none' || style?.visibility === 'hidden';
 }
 
-const PRIVATE_CONTENT = 'script, style, noscript, template, [inert], input, select, textarea, [contenteditable], [role="textbox"], [role="searchbox"], [hidden], [aria-hidden="true"]';
+export const PRIVATE_CONTENT = 'script, style, noscript, template, [inert], input, select, textarea, [contenteditable], [role="textbox"], [role="searchbox"], [hidden], [aria-hidden="true"]';
 
 function outlineText(element: Element): string {
   if (element.matches(PRIVATE_CONTENT)) return '';

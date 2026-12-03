@@ -3,7 +3,7 @@ import { isRestrictedUrl } from '../../src/config';
 import { sendToTab, type ContentMsg, type PageState, type Result } from '../../src/messages';
 import { defaultPreferences, PreferencesSchema, ProfileSchema, PROFILE_MODES, PROFILES, type Preferences } from '../../src/personalization/preferences';
 import { getCustomThemes, getSitePrefs, hasAiKey } from '../../src/storage/prefs';
-import { KALVIUM_PRESETS, PRESETS, type Theme } from '../../src/themes/presets';
+import { KALVIUM_PRESETS, MINIMAL_READER, PRESETS, type Theme } from '../../src/themes/presets';
 import { WORLD_PRESETS } from '../../src/worlds/presets';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -90,9 +90,11 @@ async function refresh() {
   $('host').textContent = state.host;
   const presets = state.adapter === 'kalvium' ? [...KALVIUM_PRESETS, ...PRESETS] : PRESETS;
   $('mode').textContent = !state.enabled ? 'Paused' : state.preferences ? PROFILES[state.preferences.mode].title
-    : [...presets, ...custom, ...WORLD_PRESETS].find((theme) => theme.id === state.theme)?.name
+    : [MINIMAL_READER, ...presets, ...custom, ...WORLD_PRESETS].find((theme) => theme.id === state.theme)?.name
       ?? (state.aiActive ? state.aiName || 'AI theme' : 'Original');
   $('mode').hidden = false;
+  const readerActive = state.theme === MINIMAL_READER.id;
+  $('reader-theme').setAttribute('aria-pressed', String(readerActive));
   field('enabled').checked = state.enabled;
   const selected = ProfileSchema.safeParse(site.selectedProfile);
   const mode = selected.success ? selected.data : draft.mode;
@@ -118,10 +120,19 @@ async function run(msg: ContentMsg, success: string, close = false) {
   if (busy) return;
   busy = true;
   for (const el of document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('main button, #enabled')) el.disabled = true;
-  const generating = msg.type === 'PERSONALIZE' || msg.type === 'AI_REBUILD' || msg.type === 'AI_RESTYLE';
+  const generating = msg.type === 'PERSONALIZE' || msg.type === 'AI_REBUILD' || msg.type === 'AI_RESTYLE' || (msg.type === 'OPEN_ARTICLE' && msg.generate === true);
   status(generating ? 'Applying your request…' : 'Updating page…');
   try {
     const result = await send<Result & { source?: 'ai' | 'local'; summary?: string }>(msg);
+    if (msg.type === 'OPEN_ARTICLE' && result?.needsConsent) {
+      if (!(await hasAiKey())) {
+        status('Connect an AI provider in Settings to create an article.', 'error');
+        return;
+      }
+      status('');
+      confirmOutline(() => void run({ type: 'OPEN_ARTICLE', generate: true }, 'Article ready.', true), true);
+      return;
+    }
     if (!result?.ok) {
       throw new Error(result?.error ?? 'Could not update this page.');
     }
@@ -130,9 +141,11 @@ async function run(msg: ContentMsg, success: string, close = false) {
     await refresh();
   } catch (error) {
     const message = (error as Error).message;
-    const missingNotesHandler = msg.type === 'APPLY_THEME' && msg.themeId === 'kalvium-notes' &&
+    const currentScriptRequired = msg.type === 'OPEN_FULL_ARTICLE' ||
+      (msg.type === 'APPLY_THEME' && msg.themeId === 'kalvium-notes');
+    const missingHandler = currentScriptRequired &&
       /receiving end|connection|message port|could not update this page/i.test(message);
-    status(missingNotesHandler
+    status(missingHandler
       ? 'This tab could not reach the current REFORM build. Load the Firefox build from .output/firefox-mv2, then reopen the lesson.'
       : message || 'Could not update this page.', 'error');
   } finally {
@@ -152,8 +165,12 @@ function personalize() {
   if (current) void run({ type: 'PERSONALIZE', prompt, current }, 'AI preferences applied.');
 }
 
-function confirmOutline(onConfirm: () => void) {
+function confirmOutline(onConfirm: () => void, reader = false) {
   const dialog = $<HTMLDialogElement>('outline-confirm');
+  $('outline-title').textContent = reader ? 'Send reading text to create an article?' : 'Send page outline?';
+  $('outline-description').textContent = reader
+    ? 'Your configured AI provider will receive this page’s reading text. REFORM saves the resulting article in this browser.'
+    : 'Your configured provider will receive headings, text snippets, and labels from this page.';
   dialog.returnValue = '';
   dialog.addEventListener('close', () => {
     if (dialog.returnValue === 'send') onConfirm();
@@ -200,6 +217,13 @@ function wire() {
     { type: 'SET_ENABLED', enabled: field('enabled').checked },
     field('enabled').checked ? 'REFORM enabled.' : 'REFORM paused.',
   ));
+  $('reader-theme').addEventListener('click', () => void run(
+    { type: 'APPLY_THEME', themeId: MINIMAL_READER.id }, 'Minimal Reader applied.',
+  ));
+  $('reader-full').addEventListener('click', () => void run(
+    { type: 'OPEN_FULL_ARTICLE' }, 'Full article opened.', true,
+  ));
+  $('reader-article').addEventListener('click', () => void run({ type: 'OPEN_ARTICLE' }, 'Article ready.', true));
   $('restore').addEventListener('click', () => void run({ type: 'RESTORE' }, 'Original appearance restored.'));
   $('reset').addEventListener('click', () => void run({ type: 'RESET_PROFILE', mode: draft.mode }, 'Profile reset to defaults.'));
   for (const id of ['apply', 'save']) {

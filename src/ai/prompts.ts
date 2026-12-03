@@ -1,3 +1,4 @@
+import { ARTICLE_SYSTEM } from './reader';
 import type { AiMode } from '../messages';
 import { PRESET_IDS } from '../themes/presets';
 
@@ -45,6 +46,7 @@ CSS rules:
 - Make it responsive and readable: comfortable line length, clear hierarchy, good contrast.`;
 
 export function buildUserMessage(mode: AiMode, prompt: string, outline: string): string {
+  if (mode === 'reader-article') return JSON.stringify({ readingText: outline });
   const intent = prompt.trim().slice(0, 500);
   if (mode === 'restyle') {
     return `User request: ${intent}\n\nPage outline (for context only):\n${outline}`;
@@ -53,5 +55,6 @@ export function buildUserMessage(mode: AiMode, prompt: string, outline: string):
 }
 
 export function systemPrompt(mode: AiMode): string {
+  if (mode === 'reader-article') return ARTICLE_SYSTEM;
   return mode === 'restyle' ? RESTYLE_SYSTEM : REBUILD_SYSTEM;
 }

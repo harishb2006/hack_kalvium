@@ -3,7 +3,7 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 import { isRestrictedUrl } from '../src/config';
 import { siteKey } from '../src/storage/prefs';
 import { Controller } from '../src/engine/controller';
-import { sendToBackground, type AiReply, type ContentMsg, type CurrentThemeRequest, type ProgressMsg } from '../src/messages';
+import { sendToBackground, type AiReply, type ContentMsg, type CurrentThemeRequest, type FullArticleRequest, type ProgressMsg } from '../src/messages';
 
 export default defineContentScript({
   matches: ['<all_urls>'],
@@ -22,6 +22,9 @@ export default defineContentScript({
     const ready = Promise.allSettled([initialized, rendered]);
 
     browser.runtime.onMessage.addListener((msg: unknown) => {
+      if ((msg as FullArticleRequest | null)?.reformFullArticle === true) {
+        return ready.then(() => controller.handle({ type: 'OPEN_FULL_ARTICLE' }));
+      }
       const request = (msg as CurrentThemeRequest | null)?.reformThemeRequest;
       if (request?.type === 'APPLY_THEME' && request.themeId === 'kalvium-notes') {
         return ready.then(() => controller.handle(request));

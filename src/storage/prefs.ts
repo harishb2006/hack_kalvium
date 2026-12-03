@@ -101,3 +101,7 @@ export async function getCached(key: string, now = Date.now()): Promise<string |
 export async function setCached(key: string, text: string, now = Date.now()): Promise<void> {
   await set(key, { text, createdAt: now } satisfies CacheEntry);
 }
+
+// Article adaptations are saved separately from the short-lived AI prompt cache.
+export const getSavedArticle = (key: string) => get<string>(`article:v1:${key}`);
+export const saveArticle = (key: string, article: string) => set(`article:v1:${key}`, article);

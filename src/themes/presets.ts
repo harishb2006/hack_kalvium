@@ -74,6 +74,15 @@ export const PRESETS: Theme[] = [
   },
 ];
 
+export const MINIMAL_READER: Theme = {
+  id: 'minimal-reader',
+  name: 'Minimal Reader',
+  tokens: {
+    ...minimal, bg: '#fcfbf8', surface: '#f4f4ef', text: '#232829', accent: '#245b64',
+    size: '18px', line: 1.75, width: '70ch',
+  },
+};
+
 const KALVIUM_PAPER: Theme = {
   id: 'kalvium-paper',
   name: 'Paper',
@@ -99,6 +108,7 @@ export const KALVIUM_PRESETS = [KALVIUM_PAPER, KALVIUM_NOTES];
 export const PRESET_IDS = PRESETS.map((t) => t.id);
 
 export function getPreset(id: string): Theme | undefined {
+  if (id === MINIMAL_READER.id) return MINIMAL_READER;
   return PRESETS.find((t) => t.id === id) ?? KALVIUM_PRESETS.find((t) => t.id === id);
 }
 

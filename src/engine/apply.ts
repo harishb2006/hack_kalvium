@@ -1,6 +1,7 @@
+import readerCss from '../themes/reader.css?inline';
 import baseCss from '../themes/base.css?inline';
 import focusCss from '../themes/focus.css?inline';
-import { safeThemeId, tokensToCss, type Theme } from '../themes/presets';
+import { MINIMAL_READER, safeThemeId, tokensToCss, type Theme } from '../themes/presets';
 import { worldCss } from '../worlds/css';
 import { buildExperienceCss } from '../personalization/css';
 import type { Adapter } from '../adapters/types';
@@ -17,7 +18,7 @@ export function buildCss(theme: Theme, adapter: ThemeAdapter = {}): string {
     return [tokensToCss(theme), adapter.layoutSafeCss, profileCss].filter(Boolean).join('\n');
   }
   if (theme.preferences) return [tokensToCss(theme), buildExperienceCss(theme)].join('\n');
-  return [baseCss, theme.focus ? focusCss : '', tokensToCss(theme), adapter.extraCss, theme.world ? worldCss(theme.world) : '', theme.extraCss ?? '']
+  return [baseCss, theme.id === MINIMAL_READER.id ? readerCss : '', theme.focus ? focusCss : '', tokensToCss(theme), adapter.extraCss, theme.world ? worldCss(theme.world) : '', theme.extraCss ?? '']
     .filter(Boolean)
     .join('\n');
 }
