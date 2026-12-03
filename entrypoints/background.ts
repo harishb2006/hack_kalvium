@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { ARTICLE_SOURCE_LIMIT } from '../src/ai/reader';
 import { streamChat } from '../src/ai/client';
 import { buildUserMessage, systemPrompt } from '../src/ai/prompts';
 import type { AiReply, BackgroundMsg, ProgressMsg } from '../src/messages';
@@ -53,10 +54,13 @@ async function handle(msg: BackgroundMsg, tabId?: number): Promise<AiReply> {
       await setCached(key, validated);
       return { ok: true, text: validated };
     }
+    if (msg.mode === 'reader-article' && (typeof msg.outline !== 'string' || msg.outline.length > ARTICLE_SOURCE_LIMIT)) {
+      return { ok: false, error: 'This page is too long to adapt in a single request.' };
+    }
     const progress = progressSender(tabId);
     const text = await streamChat({
       settings,
-      maxTokens: msg.mode === 'rebuild' ? 8000 : 1500,
+      maxTokens: msg.mode === 'rebuild' ? 8000 : msg.mode === 'reader-article' ? 7000 : 1500,
       messages: [
         { role: 'system', content: systemPrompt(msg.mode) },
         { role: 'user', content: buildUserMessage(msg.mode, msg.prompt, msg.outline) },

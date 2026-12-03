@@ -52,6 +52,9 @@ function endpoint(baseUrl: string): string {
 }
 
 async function errorFrom(res: Response): Promise<Error> {
+  if (res.status === 429) {
+    return new Error('The AI provider’s rate limit or quota was reached. Check your project’s limits and try again later.');
+  }
   let detail = '';
   try {
     const body = await res.text();

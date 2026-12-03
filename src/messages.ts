@@ -24,8 +24,8 @@ export type PageState = {
   preferences: Preferences | null;
 };
 
-export type AiMode = 'restyle' | 'rebuild';
-export type Result = { ok: boolean; ms?: number; error?: string };
+export type AiMode = 'restyle' | 'rebuild' | 'reader-article';
+export type Result = { ok: boolean; needsConsent?: boolean; ms?: number; error?: string };
 
 /** popup → content */
 export type ContentMsg =
@@ -38,6 +38,8 @@ export type ContentMsg =
   | { type: 'RESTORE' }
   | { type: 'SET_ENABLED'; enabled: boolean }
   | { type: 'AI_RESTYLE'; prompt: string }
+  | { type: 'OPEN_FULL_ARTICLE' }
+  | { type: 'OPEN_ARTICLE'; generate?: boolean }
   | { type: 'AI_REBUILD'; prompt: string }
   | { type: 'SAVE_AI_THEME' }
   | { type: 'OPEN_STUDIO' };
@@ -57,9 +59,13 @@ export type CurrentThemeRequest = {
   reformThemeRequest: Extract<ContentMsg, { type: 'APPLY_THEME' }>;
 };
 
+export type FullArticleRequest = { reformFullArticle: true };
+
 export async function sendToTab<T>(tabId: number, msg: ContentMsg): Promise<T> {
   // Older listeners ignore messages without a top-level type.
-  const message: ContentMsg | CurrentThemeRequest = msg.type === 'APPLY_THEME' && msg.themeId === 'kalvium-notes'
+  const message: ContentMsg | CurrentThemeRequest | FullArticleRequest = msg.type === 'OPEN_FULL_ARTICLE'
+    ? { reformFullArticle: true }
+    : msg.type === 'APPLY_THEME' && msg.themeId === 'kalvium-notes'
     ? { reformThemeRequest: msg }
     : msg;
   return (await browser.tabs.sendMessage(tabId, message, { frameId: 0 })) as T;

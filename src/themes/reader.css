@@ -1,0 +1,15 @@
+html[data-reform-theme="minimal-reader"] [data-reform-role="content"] {
+  box-sizing: border-box !important;
+  width: min(100%, var(--r-width));
+  padding-inline: clamp(12px, 3vw, 32px) !important;
+}
+html[data-reform-theme="minimal-reader"] [data-reform-role="content"] :is(p, ul, ol, blockquote) {
+  margin-block: 0 1.1em !important;
+}
+html[data-reform-theme="minimal-reader"] [data-reform-role="heading"] {
+  text-wrap: balance;
+}
+html[data-reform-theme="minimal-reader"] [data-reform-role="content"] :is(p, li) a[href] {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

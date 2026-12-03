@@ -209,6 +209,82 @@ describe('controller', () => {
     expect(secondUnit.querySelector('[data-reform-kalvium-shadow]')).toBeNull();
   });
 
+  it('opens the full text locally and preserves readable structure', async () => {
+    setPage(`<article><h1>Original title</h1>
+      <p style="background:red">The first paragraph.</p><h2>Examples</h2>
+      <ul><li>One example</li><li>Another example</li></ul>
+      <pre><code>const value = 42;</code></pre>
+      <figure><img src="https://example.com/figure.png" alt="Original figure"><figcaption>Original caption</figcaption></figure>
+      <a href="javascript:alert(1)">Example link</a>
+      <form><textarea>PRIVATE_FORM</textarea></form><p>The final paragraph.</p></article>`);
+    const original = document.documentElement.outerHTML;
+    const ai = vi.fn();
+    const controller = new Controller(document, URL_OK, ai);
+    expect(await controller.handle({ type: 'OPEN_FULL_ARTICLE' })).toMatchObject({ ok: true });
+    expect(ai).not.toHaveBeenCalled();
+    const article = document.querySelector('[data-reform-ui="article-view"]')?.shadowRoot?.querySelector('article');
+    expect(article?.querySelector('h1')?.textContent).toBe('Original title');
+    expect(article?.querySelectorAll('li')).toHaveLength(2);
+    expect(article?.querySelector('code')?.textContent).toBe('const value = 42;');
+    expect(article?.querySelector('img')?.alt).toBe('Original figure');
+    expect(article?.querySelector('a')?.hasAttribute('href')).toBe(false);
+    expect(article?.querySelector('[style]')).toBeNull();
+    expect(article?.textContent).toContain('The final paragraph.');
+    expect(article?.textContent).not.toContain('PRIVATE_FORM');
+    await controller.restore();
+    expect(document.documentElement.outerHTML).toBe(original);
+  });
+
+  it('includes the whole reading area when theming picked only the opening section', async () => {
+    setPage(`<main><div><h1>Article title</h1>
+      <p>${'Most of the article is in this opening paragraph. '.repeat(30)}</p></div>
+      <section><h2>Final section</h2><p>The remainder of the article.</p></section></main>`);
+    const ai = vi.fn();
+    const controller = new Controller(document, URL_OK, ai);
+    expect(await controller.handle({ type: 'OPEN_FULL_ARTICLE' })).toMatchObject({ ok: true });
+    const article = document.querySelector('[data-reform-ui="article-view"]')?.shadowRoot;
+    expect(article?.textContent).toContain('The remainder of the article.');
+    expect(ai).not.toHaveBeenCalled();
+    await controller.restore();
+  });
+
+  it('generates a full-page article only after consent and reopens the saved copy', async () => {
+    setPage(`<main><h1>Reading fixture</h1>
+      <p>${'The article provides readable content and context for a summary. '.repeat(10)}
+        <span hidden>PRIVATE_HIDDEN</span><button>PRIVATE_BUTTON</button></p>
+      <form><textarea>PRIVATE_FORM</textarea></form>
+      <p>The second paragraph remains on the original page.</p></main>`);
+    const original = document.documentElement.outerHTML;
+    const ai = vi.fn(async (): Promise<AiReply> => ({
+      ok: true,
+      text: JSON.stringify({
+        title: 'The reading fixture',
+        intro: '<img src="https://example.com/pixel">Plain text only.',
+        sections: [{ heading: 'The main idea', paragraphs: ['A shorter version of the original text.'] }],
+      }),
+    }));
+    const controller = new Controller(document, URL_OK, ai);
+    expect(await controller.handle({ type: 'APPLY_THEME', themeId: 'minimal-reader' })).toMatchObject({ ok: true });
+    expect(ai).not.toHaveBeenCalled();
+    expect(await controller.handle({ type: 'OPEN_ARTICLE' })).toMatchObject({ ok: false, needsConsent: true });
+    expect(ai).not.toHaveBeenCalled();
+    expect(await controller.handle({ type: 'OPEN_ARTICLE', generate: true })).toMatchObject({ ok: true });
+    const [mode, prompt, source] = (ai.mock.calls[0] as unknown as [string, string, string]);
+    expect(mode).toBe('reader-article');
+    expect(prompt).toBe('');
+    expect(source).toContain('The second paragraph');
+    expect(source).not.toContain('PRIVATE_');
+    const summary = document.querySelector('[data-reform-ui="article-view"]')?.shadowRoot;
+    expect(summary?.textContent).toContain('<img src=');
+    expect(summary?.querySelector('img')).toBeNull();
+    await controller.restore();
+    expect(document.documentElement.outerHTML).toBe(original);
+    const reopened = new Controller(document, URL_OK, ai);
+    expect(await reopened.handle({ type: 'OPEN_ARTICLE' })).toMatchObject({ ok: true });
+    expect(ai).toHaveBeenCalledTimes(1);
+    await reopened.restore();
+  });
+
   it('AI restyle applies, caches, saves as a theme; errors keep the current theme', async () => {
     const reply = JSON.stringify({ base: 'dark', name: 'Ember', tokens: { accent: '#ff7a00', font: 'Georgia, serif' }, extraCss: 'h2 { color: #ff7a00 }' });
     const ai = vi.fn(async (): Promise<AiReply> => ({ ok: true, text: reply }));

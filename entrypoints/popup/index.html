@@ -39,6 +39,15 @@
         <div id="profiles" class="profiles" role="group" aria-label="Reading profiles"></div>
       </section>
 
+      <section aria-labelledby="reader-title">
+        <h2 id="reader-title">Article View</h2>
+        <div class="row">
+          <button id="reader-full" class="btn primary">Full Article View</button>
+          <button id="reader-article" class="btn">Shorten with AI</button>
+        </div>
+        <button id="reader-theme" class="btn ghost" aria-pressed="false">Apply reader theme</button>
+      </section>
+
       <section class="actions">
         <div class="row">
           <button id="restore" class="btn">Restore original</button>
@@ -98,7 +107,7 @@
     <dialog id="outline-confirm" aria-labelledby="outline-title">
       <form method="dialog">
         <h2 id="outline-title">Send page outline?</h2>
-        <p>Your configured provider will receive headings, text snippets, and labels from this page.</p>
+        <p id="outline-description">Your configured provider will receive headings, text snippets, and labels from this page.</p>
         <div class="row">
           <button class="btn" value="cancel" autofocus>Cancel</button>
           <button class="btn primary" value="send">Send and continue</button>
